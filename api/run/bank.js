@@ -20,6 +20,9 @@ export async function POST(request) {
         if (!/^run_[a-f0-9]{20}$/.test(runId) || !Number.isFinite(rawRings) || rawRings < 0) {
             return jsonResponse({ error: 'Invalid run payload' }, 400);
         }
+        if (!completed) {
+            return jsonResponse({ error: 'Rings can only be banked upon finishing the stage' }, 400);
+        }
 
         const sql = getSql();
         const runRows = await sql`
@@ -33,48 +36,48 @@ export async function POST(request) {
         }
 
         const run = runRows[0];
-        const elapsedSec = Math.max(0, (Date.now() - new Date(run.started_at).getTime()) / 1000);
-
-        // Server-side anti-cheat: clamp reported rings against Emerald Hill max & realistic collection rate
-        const timeAllowedMax = Math.floor(elapsedSec * 18) + 20;
-        const safeReportedRings = Math.min(Math.floor(rawRings), MAX_RINGS_PER_RUN, timeAllowedMax);
-        const delta = Math.max(0, safeReportedRings - run.banked_rings);
-        const safeScore = Math.max(0, Math.min(250000, Math.floor(Number.isFinite(rawScore) ? rawScore : 0)));
-        const firstCompletion = completed && !run.completed && elapsedSec >= 5;
-
-        // Atomically update run ledger first using optimistic guard on banked_rings to block duplicate replays
-        if (delta > 0 || firstCompletion) {
-            const updatedRun = await sql`
-                UPDATE game_runs
-                SET banked_rings = ${run.banked_rings + delta},
-                    completed = completed OR ${firstCompletion},
-                    best_score = GREATEST(best_score, ${safeScore})
-                WHERE id = ${runId} AND user_id = ${user.id} AND banked_rings = ${run.banked_rings}
-                RETURNING banked_rings, completed
-            `;
-
-            if (updatedRun.length === 0) {
-                // Concurrent bank request already processed this delta
-                const fresh = await sql`SELECT id, player_tag, rings, total_rings_earned, best_score, runs_completed FROM users WHERE id = ${user.id} LIMIT 1`;
-                return jsonResponse({ user: fresh[0], credited: 0 });
-            }
-
-            const updatedUsers = await sql`
-                UPDATE users
-                SET rings = rings + ${delta},
-                    total_rings_earned = total_rings_earned + ${delta},
-                    best_score = GREATEST(best_score, ${safeScore}),
-                    runs_completed = runs_completed + ${firstCompletion ? 1 : 0},
-                    updated_at = NOW()
-                WHERE id = ${user.id}
-                RETURNING id, player_tag, rings, total_rings_earned, best_score, runs_completed
-            `;
-
-            metric('game.rings_banked', delta, { outcome: 'success', completed: String(firstCompletion) });
-            return jsonResponse({ user: updatedUsers[0], credited: delta });
+        if (run.completed) {
+            return jsonResponse({ user, credited: 0 });
         }
 
-        return jsonResponse({ user, credited: 0 });
+        const elapsedSec = Math.max(0, (Date.now() - new Date(run.started_at).getTime()) / 1000);
+        if (elapsedSec < 5) {
+            return jsonResponse({ error: 'Stage completed too quickly' }, 400);
+        }
+
+        // Server-side anti-cheat: clamp finishing rings against Emerald Hill max & realistic collection rate
+        const timeAllowedMax = Math.floor(elapsedSec * 18) + 20;
+        const safeRings = Math.max(0, Math.min(Math.floor(rawRings), MAX_RINGS_PER_RUN, timeAllowedMax));
+        const safeScore = Math.max(0, Math.min(250000, Math.floor(Number.isFinite(rawScore) ? rawScore : 0)));
+
+        // Atomically mark run completed once so duplicate/replayed completion requests cannot double-credit
+        const updatedRun = await sql`
+            UPDATE game_runs
+            SET banked_rings = ${safeRings},
+                completed = TRUE,
+                best_score = GREATEST(best_score, ${safeScore})
+            WHERE id = ${runId} AND user_id = ${user.id} AND completed = FALSE
+            RETURNING banked_rings, completed
+        `;
+
+        if (updatedRun.length === 0) {
+            const fresh = await sql`SELECT id, player_tag, rings, total_rings_earned, best_score, runs_completed FROM users WHERE id = ${user.id} LIMIT 1`;
+            return jsonResponse({ user: fresh[0], credited: 0 });
+        }
+
+        const updatedUsers = await sql`
+            UPDATE users
+            SET rings = rings + ${safeRings},
+                total_rings_earned = total_rings_earned + ${safeRings},
+                best_score = GREATEST(best_score, ${safeScore}),
+                runs_completed = runs_completed + 1,
+                updated_at = NOW()
+            WHERE id = ${user.id}
+            RETURNING id, player_tag, rings, total_rings_earned, best_score, runs_completed
+        `;
+
+        metric('game.rings_banked', safeRings, { outcome: 'success', completed: 'true' });
+        return jsonResponse({ user: updatedUsers[0], credited: safeRings });
     } catch (err) {
         console.error('POST /api/run/bank error:', err);
         metric('game.rings_banked', 0, { outcome: 'error' });

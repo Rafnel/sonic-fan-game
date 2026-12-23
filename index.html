@@ -506,7 +506,7 @@
 
             <div id="gameOverOverlay" class="overlay-modal hidden">
                 <div class="overlay-title" style="color:#e01818;">GAME OVER</div>
-                <div class="overlay-sub">Out of lives! Your collected rings have been banked.</div>
+                <div class="overlay-sub">Out of lives! Reach the Goal Signpost to bank your rings.</div>
                 <div class="hub-actions">
                     <button id="btnRetryGame" class="play-big-btn" type="button">TRY AGAIN</button>
                     <button id="btnOverToGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
@@ -528,7 +528,8 @@
             <div><span class="key-chip">▼ / S</span>CROUCH &amp; ROLL</div>
             <div><span class="key-chip">SPACE / Z / ▲</span>JUMP</div>
             <div><span class="key-chip">HOLD ▼ + JUMP</span>SPIN DASH</div>
-            <div><span class="key-chip">E / CLICK</span>CHAO &amp; SHOP</div>
+            <div><span class="key-chip">P</span>PET CHAO</div>
+            <div><span class="key-chip">E / CLICK</span>CARE &amp; SHOP</div>
         </div>
     </div>
 
@@ -1100,6 +1101,12 @@
                 this.playTone(1046.5, 'square', 0.22, 0.10, null, 0.09);
             }
 
+            sfxPet() {
+                this.playTone(783.99, 'triangle', 0.08, 0.13, null, 0);
+                this.playTone(987.77, 'sine', 0.09, 0.13, null, 0.06);
+                this.playTone(1318.51, 'triangle', 0.16, 0.11, null, 0.12);
+            }
+
             sfxSignpost() {
                 for (let i = 0; i < 6; i++) {
                     this.playTone(440 + i * 70, 'square', 0.06, 0.09, 320 + i * 50, i * 0.07);
@@ -1348,6 +1355,12 @@
 
             if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(code)) {
                 e.preventDefault();
+            }
+
+            if (isDown && gameState === 'garden' && (code === 'KeyP' || code === 'KeyQ')) {
+                e.preventDefault();
+                if (window.ChaoGarden) ChaoGarden.petNearestChao(audio);
+                return;
             }
 
             if (isDown && gameState === 'garden' && (code === 'KeyE' || code === 'KeyF' || code === 'Enter')) {
@@ -1676,14 +1689,13 @@
             }
         }
 
-        async function bankCurrentRunIfActive(completed = false) {
-            if (window.ChaoGarden && runRingsEarned > 0) {
-                await ChaoGarden.bankRings(runRingsEarned, score, completed);
+        async function bankCurrentRunOnClear(finishingRings, finalScore) {
+            if (window.ChaoGarden) {
+                await ChaoGarden.bankRings(finishingRings, finalScore);
             }
         }
 
         async function enterHub() {
-            if (gameState === 'playing') await bankCurrentRunIfActive(false);
             if (window.ChaoGarden) ChaoGarden.closeAllModals();
             gameState = 'title';
             audio.stopMusic();
@@ -1694,7 +1706,6 @@
         }
 
         async function enterGarden() {
-            if (gameState === 'playing') await bankCurrentRunIfActive(false);
             if (window.ChaoGarden) {
                 ChaoGarden.closeAllModals();
                 ChaoGarden.resetSonicPosition();
@@ -1863,7 +1874,6 @@
                 } else {
                     gameState = 'gameover';
                     audio.stopMusic();
-                    bankCurrentRunIfActive(false);
                     gameOverOverlay.classList.remove('hidden');
                 }
             }, 1300);
@@ -2188,7 +2198,6 @@
                     respawnY = cp.y - 20;
                     audio.sfxCheckpoint();
                     spawnParticles(cp.x, cp.y - 30, '#E82020', 8, 2.2);
-                    bankCurrentRunIfActive(false);
                 }
             }
 
@@ -2196,17 +2205,21 @@
             if (!signpost.triggered && sonic.x >= signpost.x) {
                 signpost.triggered = true;
                 signpost.spinTimer = 75;
+                const finishRings = rings;
+                const secs = Math.floor(levelTimerFrames / 60);
+                const timeBonus = Math.max(500, 10000 - secs * 100);
+                const ringBonus = finishRings * 100;
+                const finalScore = score + timeBonus + ringBonus;
                 audio.sfxSignpost();
+                // Bank only the rings Sonic actually finishes the level with
+                bankCurrentRunOnClear(finishRings, finalScore);
                 setTimeout(() => {
+                    if (gameState !== 'playing') return;
                     gameState = 'clear';
-                    const secs = Math.floor(levelTimerFrames / 60);
-                    const timeBonus = Math.max(500, 10000 - secs * 100);
-                    const ringBonus = rings * 100;
-                    score += timeBonus + ringBonus;
+                    score = finalScore;
                     audio.sfxActClear();
-                    bankCurrentRunIfActive(true);
                     tallyText.innerHTML =
-                        `RINGS BANKED .... +${runRingsEarned}<br>` +
+                        `RINGS BANKED .... +${finishRings}<br>` +
                         `RING BONUS ...... ${ringBonus}<br>` +
                         `TIME BONUS ...... ${timeBonus}<br>` +
                         `TOTAL SCORE ..... ${score}`;

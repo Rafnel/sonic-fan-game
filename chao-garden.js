@@ -383,23 +383,24 @@
         }
     }
 
-    async function bankRings(ringsCollected, score, completed = false) {
+    async function bankRings(finishingRings, score) {
         if (state.offline || !state.activeRunId) return { credited: 0 };
-        const safeRings = Math.max(0, Math.floor(ringsCollected || 0));
-        if (safeRings <= state.lastBankedInRun && !completed) return { credited: 0 };
+        const runId = state.activeRunId;
+        state.activeRunId = null;
+        const safeRings = Math.max(0, Math.floor(finishingRings || 0));
         try {
             const data = await apiFetch('/api/run/bank', {
                 method: 'POST',
                 body: JSON.stringify({
-                    runId: state.activeRunId,
+                    runId,
                     rings: safeRings,
                     score: Math.floor(score || 0),
-                    completed: Boolean(completed)
+                    completed: true
                 })
             });
             if (data.user) {
                 state.user = data.user;
-                state.lastBankedInRun = Math.max(state.lastBankedInRun, safeRings);
+                state.lastBankedInRun = safeRings;
                 emitChange();
             }
             if (data.credited > 0) {
@@ -430,20 +431,22 @@
 
     async function interactChao(chaoId, action, extra = {}) {
         if (state.offline) return null;
+        const { silentFX, ...apiExtra } = extra;
         const data = await apiFetch('/api/chao/interact', {
             method: 'POST',
-            body: JSON.stringify({ chaoId, action, ...extra })
+            body: JSON.stringify({ chaoId, action, ...apiExtra })
         });
         applyFullState(data);
 
         // Trigger joyful visual animations in the live 2D garden!
         const ent = gardenChao.find(e => e.id === chaoId);
-        if (ent) {
+        if (ent && !silentFX) {
             if (action === 'pet' || action === 'hatch') {
                 ent.aiState = 'happy';
-                ent.aiTimer = 90;
-                ent.vy = -2.2;
-                spawnGardenFX(ent.x, ent.y - 16, 'heart', 5);
+                ent.aiTimer = 100;
+                ent.heartTimer = 105;
+                if (ent.y >= GROUND_Y - 1) ent.y -= 6;
+                spawnGardenFX(ent.x, ent.y - 18, 'heart', 5);
             } else if (action === 'feed') {
                 if (data.evolved) {
                     ent.aiState = 'cocoon';
@@ -476,7 +479,7 @@
     const gardenSonic = {
         x: 240, y: GROUND_Y - 16, vx: 0, vy: 0,
         facing: 1, grounded: true, crouching: false,
-        animFrame: 0, idleTimer: 0
+        animFrame: 0, idleTimer: 0, petTimer: 0
     };
     const gardenBall = { x: 350, y: GROUND_Y - 8, vx: 0.6, vy: 0 };
     let gardenCamX = 40;
@@ -495,6 +498,7 @@
                 else if (existing.aiState === 'egg') {
                     existing.aiState = 'happy';
                     existing.aiTimer = 95;
+                    existing.heartTimer = 105;
                     spawnGardenFX(existing.x, existing.y - 14, 'star', 10);
                 }
                 next.push(existing);
@@ -512,7 +516,9 @@
                     aiState: c.stage === 'egg' ? 'egg' : 'sit',
                     aiTimer: 50 + Math.floor(Math.random() * 100),
                     animTick: Math.floor(Math.random() * 100),
-                    flyTargetY: 132
+                    flyTargetY: 132,
+                    heartTimer: 0,
+                    lastPetApiAt: 0
                 });
             }
         }
@@ -538,6 +544,7 @@
         const modalOpen = isAnyModalOpen();
 
         // --- 1. SONIC MOVEMENT IN CHAO GARDEN ---
+        if (gardenSonic.petTimer > 0) gardenSonic.petTimer--;
         if (!modalOpen) {
             if (keys.left) {
                 gardenSonic.facing = -1;
@@ -549,7 +556,7 @@
                 gardenSonic.vx *= 0.78;
                 if (Math.abs(gardenSonic.vx) < 0.12) gardenSonic.vx = 0;
             }
-            gardenSonic.crouching = Boolean(keys.down && Math.abs(gardenSonic.vx) < 0.4 && gardenSonic.grounded);
+            gardenSonic.crouching = Boolean((keys.down || gardenSonic.petTimer > 0) && Math.abs(gardenSonic.vx) < 0.4 && gardenSonic.grounded);
 
             if (keys.jumpPressed && gardenSonic.grounded) {
                 gardenSonic.vy = -5.6;
@@ -612,6 +619,7 @@
 
         for (const ent of gardenChao) {
             ent.animTick++;
+            if (ent.heartTimer > 0) ent.heartTimer--;
             const c = ent.data;
 
             if (c.stage === 'egg') {
@@ -730,7 +738,7 @@
 
         // --- 5. FIND NEAREST INTERACTABLE FOR SONIC ---
         nearestPrompt = null;
-        let bestDist = 30;
+        let bestDist = 36;
         for (const ent of gardenChao) {
             const d = Math.abs(gardenSonic.x - ent.x);
             if (d < bestDist) {
@@ -740,7 +748,7 @@
                     target: ent,
                     x: ent.x,
                     y: ent.y - 28,
-                    label: ent.data.stage === 'egg' ? '[E] HATCH EGG' : `[E] ${ent.data.name.toUpperCase()}`
+                    label: ent.data.stage === 'egg' ? '[P/E] HATCH EGG' : '[P] PET  [E] CARE'
                 };
             }
         }
@@ -1045,8 +1053,31 @@
             }
             ctx.restore();
 
-            // Subtle floating Chao name tag when Sonic is close (skip if [E] prompt is already above this Chao)
-            if (Math.abs(gardenSonic.x - ent.x) < 65 && !(nearestPrompt && nearestPrompt.target === ent)) {
+            // Cute bobbing floating heart directly above a petted Chao's head!
+            if (ent.heartTimer > 0 && c.stage !== 'egg') {
+                const hx = ex;
+                const hy = ey - 31 - Math.round(Math.sin(gardenFrame * 0.18) * 1.5);
+                // Crisp dark outline + bright pink heart + glossy highlight pixel
+                ctx.fillStyle = '#581030';
+                ctx.fillRect(hx - 4, hy - 3, 3, 4);
+                ctx.fillRect(hx + 1, hy - 3, 3, 4);
+                ctx.fillRect(hx - 3, hy - 4, 2, 1);
+                ctx.fillRect(hx + 1, hy - 4, 2, 1);
+                ctx.fillRect(hx - 3, hy + 1, 6, 2);
+                ctx.fillRect(hx - 2, hy + 3, 4, 1);
+                ctx.fillRect(hx - 1, hy + 4, 2, 1);
+                ctx.fillStyle = '#FF3880';
+                ctx.fillRect(hx - 3, hy - 3, 2, 3);
+                ctx.fillRect(hx + 1, hy - 3, 2, 3);
+                ctx.fillRect(hx - 3, hy - 1, 6, 2);
+                ctx.fillRect(hx - 2, hy + 1, 4, 1);
+                ctx.fillRect(hx - 1, hy + 2, 2, 1);
+                ctx.fillStyle = '#FFC0DC';
+                ctx.fillRect(hx - 2, hy - 2, 1, 1);
+            }
+
+            // Subtle floating Chao name tag when Sonic is close (skip if prompt or heart is active above this Chao)
+            if (Math.abs(gardenSonic.x - ent.x) < 65 && ent.heartTimer <= 0 && !(nearestPrompt && nearestPrompt.target === ent)) {
                 ctx.font = '6px "Press Start 2P", monospace';
                 ctx.textBaseline = 'top';
                 ctx.textAlign = 'center';
@@ -1105,7 +1136,8 @@
         ctx.textAlign = 'left';
 
         // 10. INTERACTION PROMPT BUBBLE ABOVE NEAREST CHAO / SHOP / WARP!
-        if (nearestPrompt && !isAnyModalOpen()) {
+        const hidePromptForHeart = nearestPrompt && nearestPrompt.type === 'chao' && nearestPrompt.target && nearestPrompt.target.heartTimer > 50;
+        if (nearestPrompt && !hidePromptForHeart && !isAnyModalOpen()) {
             const px = Math.floor(nearestPrompt.x);
             const py = Math.floor(nearestPrompt.y - 10 + Math.sin(gardenFrame * 0.12) * 2);
             ctx.font = '6px "Press Start 2P", monospace';
@@ -1137,7 +1169,52 @@
         drawHudTxt('CHAO GARDEN', 10, 8, '#FCE020');
         drawHudTxt(`BANK: ${state.user ? state.user.rings : 0} RINGS`, 10, 20, '#FFFFFF');
         drawHudTxt(`CHAO: ${state.chao.length}/8`, 10, 32, '#B8ECFF');
-        drawHudTxt('CLICK CHAO OR PRESS E', 228, 8, '#E0F2FE');
+        drawHudTxt('P: PET  E/CLICK: CARE', 238, 8, '#E0F2FE');
+    }
+
+    function petNearestChao(audio) {
+        if (isAnyModalOpen()) return false;
+        let ent = (nearestPrompt && nearestPrompt.type === 'chao') ? nearestPrompt.target : null;
+        if (!ent) {
+            let best = 42;
+            for (const candidate of gardenChao) {
+                const d = Math.abs(gardenSonic.x - candidate.x);
+                if (d < best) {
+                    best = d;
+                    ent = candidate;
+                }
+            }
+        }
+        if (!ent) return false;
+
+        // Sonic turns toward the Chao and crouches gently to pet it
+        gardenSonic.facing = ent.x >= gardenSonic.x ? 1 : -1;
+        gardenSonic.vx *= 0.2;
+        gardenSonic.petTimer = 18;
+
+        if (ent.data.stage === 'egg') {
+            if (audio && audio.sfxPet) audio.sfxPet();
+            interactChao(ent.id, 'hatch');
+            return true;
+        }
+
+        // Instant joyful heart reaction without opening any modal!
+        ent.aiState = 'happy';
+        ent.aiTimer = 100;
+        ent.heartTimer = 105;
+        ent.vx = 0;
+        ent.facing = gardenSonic.x >= ent.x ? 1 : -1;
+        if (ent.y >= GROUND_Y - 1) ent.y -= 6;
+        spawnGardenFX(ent.x, ent.y - 20, 'heart', 5);
+        if (audio && audio.sfxPet) audio.sfxPet();
+
+        // Persist happiness & Hero alignment to Neon Postgres (throttled lightly to prevent API spam)
+        const now = Date.now();
+        if (now - (ent.lastPetApiAt || 0) >= 600) {
+            ent.lastPetApiAt = now;
+            interactChao(ent.id, 'pet', { silentFX: true }).catch(err => console.warn('Pet error:', err.message));
+        }
+        return true;
     }
 
     function handleGardenAction(onWarpToStage) {
@@ -1409,6 +1486,7 @@
         interactChao,
         updateGarden,
         drawGarden,
+        petNearestChao,
         handleGardenAction,
         handleCanvasClick,
         openMarketModal,
@@ -1423,6 +1501,7 @@
             gardenSonic.vx = 0;
             gardenSonic.vy = 0;
             gardenSonic.facing = 1;
+            gardenSonic.petTimer = 0;
             gardenCamX = 40;
         }
     };

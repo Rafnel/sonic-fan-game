@@ -5,7 +5,7 @@ A browser-based 16-bit HTML5 platformer and 2D Chao Garden inspired by classic S
 ## Features
 
 - **Emerald Hill Zone (Act 1)**: 16-bit Genesis-style Sonic sprites, slopes, loop-de-loop, springs, Badniks, Spin Dash, and FM-synth OST.
-- **Server-Authoritative Accounts & Ring Bank**: Automatic player provisioning stored in Neon Postgres with HMAC-SHA256 signed `HttpOnly` session cookies and server-validated ring banking (`/api/me`, `/api/run/start`, `/api/run/bank`).
+- **Server-Authoritative Accounts & Ring Bank**: Automatic player provisioning stored in Neon Postgres with HMAC-SHA256 signed `HttpOnly` session cookies; rings held upon crossing the Goal Signpost are banked to your account (`/api/me`, `/api/run/start`, `/api/run/bank`).
 - **2D Chao Garden & Black Market**: Walk around a peaceful 2D Chao Garden, hatch Chao Eggs, pet and feed your Chao to raise SA2B stats (`Swim`, `Fly`, `Run`, `Power`, `Stamina`), trigger Hero/Dark/Neutral evolution, and spend banked rings in the Black Market (`/api/chao/buy`, `/api/chao/interact`).
 
 ## Controls
@@ -14,5 +14,6 @@ A browser-based 16-bit HTML5 platformer and 2D Chao Garden inspired by classic S
 - **Crouch / Roll:** `Arrow Down` or `S`
 - **Jump:** `Space`, `Z`, `X`, `Arrow Up`, or `W`
 - **Spin Dash:** Hold `Down` + tap `Jump`
-- **Chao Garden Interact:** `E` / `F` / `Enter` or click directly on any Chao, Egg, or the Black Market stall
+- **Pet Nearby Chao:** `P` (or `Q`) in the Chao Garden for instant petting with a floating heart
+- **Chao Care / Black Market / Warp:** `E` / `F` / `Enter` or click directly on any Chao, Egg, or stall
 - Touch controls are also included for mobile/touchscreen devices.
