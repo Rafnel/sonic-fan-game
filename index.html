@@ -1739,7 +1739,7 @@
                 if (Math.abs(sonic.x - sp.x) < 16 && Math.abs((sonic.y + 14) - sp.y) < 14 && sonic.vy >= -1) {
                     sonic.vy = sp.power;
                     sonic.grounded = false;
-                    sonic.rolling = true;
+                    // Stay in ball form if rolling into the spring; otherwise launch upright
                     sonic.springing = true;
                     sp.bounceTimer = 14;
                     audio.sfxSpring();
@@ -2173,7 +2173,7 @@
                 ctx.fillStyle = dustPhase < 3 ? '#78C0FF' : '#FFFFFF';
                 ctx.fillRect(-21 - dustPhase, 13, 8, 2);
                 ctx.drawImage(SPRITES.sonicSpindash[sdFrame], -19, -12);
-            } else if (sonic.rolling || sonic.springing) {
+            } else if (sonic.rolling) {
                 // Shimmering 4-frame circular Sega Genesis Spin Ball (26x26, flush at y=+16)
                 const airSpeed = Math.max(speed, Math.abs(sonic.vy));
                 const ballSpeed = Math.max(1, Math.min(3, Math.floor(4 - airSpeed * 0.35)));
@@ -2183,6 +2183,8 @@
                 let spr = SPRITES.sonicIdle;
                 if (signpost.triggered && sonic.grounded && speed < 1.2) {
                     spr = SPRITES.sonicVictory[Math.floor(frameCount / 12) % SPRITES.sonicVictory.length];
+                } else if (sonic.springing && !sonic.grounded) {
+                    spr = SPRITES.sonicSpring[Math.floor(frameCount / 6) % SPRITES.sonicSpring.length];
                 } else if (sonic.crouching) {
                     spr = SPRITES.sonicCrouch;
                 } else if (sonic.skidding) {
