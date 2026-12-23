@@ -350,6 +350,12 @@
         if (data.inventory) state.inventory = data.inventory;
         if (Array.isArray(data.toys)) state.toys = data.toys;
         if (Array.isArray(data.catalog)) state.catalog = data.catalog;
+        if (data.stageProgress && typeof data.stageProgress === 'object') {
+            state.stageProgress = data.stageProgress;
+        }
+        if (typeof data.nextStageId === 'string') {
+            state.nextStageId = data.nextStageId;
+        }
         state.loaded = true;
         state.offline = false;
         emitChange();
@@ -369,12 +375,15 @@
         }
     }
 
-    async function startRun() {
+    async function startRun(stageId = 'ehz-1') {
         state.activeRunId = null;
         state.lastBankedInRun = 0;
         if (state.offline) return null;
         try {
-            const data = await apiFetch('/api/run/start', { method: 'POST', body: '{}' });
+            const data = await apiFetch('/api/run/start', {
+                method: 'POST',
+                body: JSON.stringify({ stageId })
+            });
             state.activeRunId = data.runId;
             return data.runId;
         } catch (err) {
@@ -383,7 +392,7 @@
         }
     }
 
-    async function bankRings(finishingRings, score) {
+    async function bankRings(finishingRings, score, timeMs = 0, deaths = 0) {
         if (state.offline || !state.activeRunId) return { credited: 0 };
         const runId = state.activeRunId;
         state.activeRunId = null;
@@ -395,16 +404,26 @@
                     runId,
                     rings: safeRings,
                     score: Math.floor(score || 0),
+                    timeMs: Math.floor(timeMs || 0),
+                    deaths: Math.floor(deaths || 0),
                     completed: true
                 })
             });
             if (data.user) {
                 state.user = data.user;
                 state.lastBankedInRun = safeRings;
-                emitChange();
             }
+            if (data.stageProgress && typeof data.stageProgress === 'object') {
+                state.stageProgress = data.stageProgress;
+            }
+            if (typeof data.nextStageId === 'string') {
+                state.nextStageId = data.nextStageId;
+            }
+            emitChange();
             if (data.credited > 0) {
-                showToast(`+${data.credited} RINGS BANKED! (TOTAL: ${state.user.rings})`);
+                showToast(`+${data.credited} RINGS BANKED! RANK ${data.rank || 'C'} (TOTAL: ${state.user.rings})`);
+            } else if (data.rank) {
+                showToast(`STAGE CLEAR! RANK ${data.rank}`);
             }
             return data;
         } catch (err) {

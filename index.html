@@ -871,6 +871,153 @@
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
         }
         .game-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Stage Select / Replay Catalog & F-to-S Rank Badges */
+        .stage-catalog-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .zone-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .zone-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .zone-card-title {
+            font-size: 9px;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+        .zone-card-tag {
+            font-size: 6px;
+            padding: 3px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+        }
+        .act-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 8px;
+            border-radius: 8px;
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid #334155;
+        }
+        .act-row.locked { opacity: 0.52; }
+        .act-row.frontier {
+            border-color: #f8e000;
+            box-shadow: 0 0 12px rgba(248, 224, 0, 0.2);
+        }
+        .act-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .act-name {
+            font-size: 8px;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .act-stats {
+            font-size: 6.5px;
+            color: #94a3b8;
+            line-height: 1.5;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 10px;
+        }
+        .act-stats strong { color: #f8e000; }
+        .act-right {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid currentColor;
+            text-shadow: 2px 2px 0 #000;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+        }
+        .rank-badge.rank-lg {
+            width: 48px;
+            height: 48px;
+            font-size: 24px;
+            border-width: 3px;
+            border-radius: 12px;
+        }
+        .clear-summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .clear-rank-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .clear-rank-label {
+            font-size: 7px;
+            color: #bae6fd;
+            letter-spacing: 1px;
+        }
+        .new-rec-chip {
+            display: inline-block;
+            font-size: 6px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: #f8e000;
+            color: #000;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+        .play-big-btn.stages-big {
+            background: linear-gradient(180deg, #7c3aed 0%, #4c1d95 100%);
+            border-color: #c4b5fd;
+            box-shadow: 0 5px 0 #2e1065, 0 8px 24px rgba(124, 58, 237, 0.45);
+        }
+        .retro-btn.stages-btn {
+            background: linear-gradient(180deg, #7c3aed 0%, #4c1d95 100%);
+            border-color: #c4b5fd;
+            box-shadow: 0 3px 0 #2e1065;
+        }
+        @media (max-width: 640px) and (orientation: portrait) {
+            .stage-catalog-grid { grid-template-columns: 1fr; }
+        }
+        @media (orientation: landscape) and (max-height: 380px) {
+            .rank-badge.rank-lg { width: 34px; height: 34px; font-size: 16px; border-width: 2px; }
+            .clear-summary-row { gap: 10px; }
+            .zone-card { padding: 7px; gap: 5px; }
+            .act-row { padding: 5px 6px; }
+        }
     </style>
 </head>
 <body>
@@ -880,6 +1027,7 @@
             <div class="audio-controls">
                 <span id="bankBadge" class="bank-badge" title="Persistent Rings stored in Neon Postgres">● <span id="topBankRings">0</span> RINGS</span>
                 <button id="btnNavHub" class="retro-btn" type="button">HUB</button>
+                <button id="btnNavStages" class="retro-btn stages-btn" type="button">STAGES</button>
                 <button id="btnNavGarden" class="retro-btn garden-btn" type="button">CHAO GARDEN</button>
                 <button id="btnNavMarket" class="retro-btn market-btn hidden" type="button" style="display:none;">BLACK MARKET</button>
                 <button id="btnMusic" class="retro-btn" type="button">MUSIC: ON</button>
@@ -894,27 +1042,36 @@
             <div class="scanlines"></div>
 
             <div id="startOverlay" class="overlay-modal">
-                <div class="overlay-title">SONIC 2D ADVENTURE<br><span style="color:#4888ff;font-size:0.62em;">EMERALD HILL ZONE &amp; CHAO GARDEN</span></div>
+                <div class="overlay-title">SONIC 2D ADVENTURE<br><span id="hubZoneSub" style="color:#4888ff;font-size:0.62em;">4 ZONES • 8 ACTS &amp; CHAO GARDEN</span></div>
                 <div class="hub-account-bar">
                     <span>PLAYER: <strong id="hubPlayerTag">LOADING...</strong></span>
                     <span>BANK: <strong id="hubBankRings">0</strong> RINGS</span>
-                    <span>LIFETIME: <strong id="hubLifetimeRings">0</strong></span>
+                    <span>CLEARED: <strong id="hubClearedCount">0</strong>/8</span>
                     <span>CHAO: <strong id="hubChaoCount">0</strong>/8</span>
                 </div>
                 <div class="overlay-sub">
-                    Collect Rings in Emerald Hill Zone, then raise Chao &amp; shop at the Black Market!
+                    Race through Emerald Hill, Iron Factory, Lava Cavern &amp; Blazing Jungle to earn S-Ranks and raise Chao!
                 </div>
                 <div class="hub-actions">
-                    <button id="btnStartGame" class="play-big-btn" type="button">PLAY STAGE</button>
+                    <button id="btnStartGame" class="play-big-btn" type="button">PLAY ACT 1</button>
+                    <button id="btnStageSelect" class="play-big-btn stages-big" type="button">STAGE SELECT</button>
                     <button id="btnEnterGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
                 </div>
             </div>
 
             <div id="clearOverlay" class="overlay-modal hidden">
-                <div class="overlay-title">SONIC GOT THROUGH<br>ACT 1</div>
-                <div id="tallyText" class="overlay-sub" style="color:#fff; text-align:left; min-width:250px;"></div>
+                <div id="clearTitle" class="overlay-title">SONIC GOT THROUGH<br>ACT 1</div>
+                <div class="clear-summary-row">
+                    <div class="clear-rank-box">
+                        <span class="clear-rank-label">RANK</span>
+                        <div id="clearRankBadge" class="rank-badge rank-lg" style="color:#facc15;">S</div>
+                    </div>
+                    <div id="tallyText" class="overlay-sub" style="color:#fff; text-align:left; min-width:220px;"></div>
+                </div>
                 <div class="hub-actions">
-                    <button id="btnPlayAgain" class="play-big-btn" type="button">PLAY AGAIN</button>
+                    <button id="btnNextStage" class="play-big-btn" type="button">NEXT ACT</button>
+                    <button id="btnPlayAgain" class="play-big-btn" type="button">REPLAY</button>
+                    <button id="btnClearStages" class="play-big-btn stages-big" type="button">STAGES</button>
                     <button id="btnClearToGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
                 </div>
             </div>
@@ -924,6 +1081,7 @@
                 <div class="overlay-sub">Out of lives! Reach the Goal Signpost to bank your rings.</div>
                 <div class="hub-actions">
                     <button id="btnRetryGame" class="play-big-btn" type="button">TRY AGAIN</button>
+                    <button id="btnOverStages" class="play-big-btn stages-big" type="button">STAGES</button>
                     <button id="btnOverToGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
                 </div>
             </div>
@@ -955,6 +1113,21 @@
             <div><span class="key-chip">HOLD ▼ + JUMP</span>SPIN DASH</div>
             <div><span class="key-chip">P</span>PET CHAO</div>
             <div><span class="key-chip">E / CLICK</span>CARE &amp; SHOP</div>
+        </div>
+    </div>
+
+    <!-- Stage Select & Replay Mission Catalog Modal -->
+    <div id="stageSelectModal" class="arcade-modal-backdrop hidden">
+        <div class="arcade-modal-box">
+            <div class="modal-header">
+                <div class="modal-title">★ STAGE SELECT &amp; MISSION CATALOG ★</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="bank-badge">CLEARED <span id="catalogClearedCount">0</span>/8</span>
+                    <button id="btnCloseStages" class="retro-btn restart-btn" type="button">CLOSE</button>
+                </div>
+            </div>
+            <div class="muted-note">Clear each Act to unlock the next! Replay any cleared Act to beat your Best Time, Ending Rings, and F–S Rank.</div>
+            <div id="stageCatalogGrid" class="stage-catalog-grid"></div>
         </div>
     </div>
 
@@ -991,6 +1164,7 @@
 
     <div id="gameToast" class="game-toast"></div>
 
+    <script src="/stages.js"></script>
     <script src="/chao-garden.js"></script>
     <script>
     (() => {
@@ -1005,7 +1179,7 @@
 
         let VIEW_W = 400;
         const VIEW_H = 224;
-        const LEVEL_LENGTH = 8600;
+        let LEVEL_LENGTH = 8600;
         const screenFrameEl = document.querySelector('.screen-frame');
         const landscapeMobileMQ = window.matchMedia('((max-height: 540px) and (orientation: landscape)), ((pointer: coarse) and (orientation: landscape) and (max-width: 1024px))');
 
@@ -2068,32 +2242,27 @@
         });
 
         // =========================================================================
-        // 5. EMERALD HILL ZONE TERRAIN & LEVEL OBJECTS
+        // 5. MULTI-ZONE STAGE LOADER & DYNAMIC LEVEL OBJECTS (8 STAGES)
         // =========================================================================
-        const loopDef = {
-            cx: 2650,
-            cy: 118,
-            r: 58,
-            groundY: 176
-        };
+        let currentStageId = 'ehz-1';
+        let currentStage = window.StageEngine.getStage('ehz-1');
+        let stageProgressMap = {};
+        let unlockedFrontierId = 'ehz-1';
+        let deathsInRun = 0;
+
+        let platforms = currentStage.platforms;
+        let flowers = [];
+        let levelRings = [];
+        let scatteredRings = [];
+        let badniks = [];
+        let springs = [];
+        let monitors = [];
+        let particles = [];
+        let checkpoints = [];
+        let signpost = { x: currentStage.signpostX, y: 176, triggered: false, spinTimer: 0 };
 
         function getTerrainY(x) {
-            if (x < 0) return 176;
-            if (x < 680) return 176;
-            if (x < 1180) return 176 - Math.sin(((x - 680) / 500) * Math.PI) * 34;
-            if (x < 1460) return 176;
-            if (x < 1760) return 240; // First bridge gap
-            if (x < 2280) return 176 - Math.sin(((x - 1760) / 520) * Math.PI) * 26;
-            if (x < 3060) return 176; // Flat runway through Loop-de-Loop
-            if (x < 3580) return 176 - Math.sin(((x - 3060) / 520) * Math.PI) * 44;
-            if (x < 4060) return 176 + Math.sin(((x - 3580) / 480) * Math.PI) * 16;
-            if (x < 4360) return 240; // Second bridge gap
-            if (x < 5080) return 176 - Math.sin(((x - 4360) / 720) * Math.PI) * 38;
-            if (x < 5620) return 176;
-            if (x < 6260) return 176 - Math.sin(((x - 5620) / 640) * Math.PI) * 48;
-            if (x < 6880) return 176 - Math.sin(((x - 6260) / 620) * Math.PI) * 24;
-            if (x < 7460) return 176 - Math.sin(((x - 6880) / 580) * Math.PI) * 32;
-            return 176;
+            return window.StageEngine.evalTerrain(currentStage.segments, x);
         }
 
         function getTerrainSlope(x) {
@@ -2103,38 +2272,20 @@
             return Math.atan2(y2 - y1, 8);
         }
 
-        const platforms = [
-            { x: 1460, y: 176, w: 300, type: 'bridge' },
-            { x: 4060, y: 176, w: 300, type: 'bridge' },
-            { x: 920,  y: 108, w: 120, type: 'ledge' },
-            { x: 1960, y: 112, w: 140, type: 'ledge' },
-            { x: 3320, y: 92,  w: 160, type: 'ledge' },
-            { x: 4720, y: 104, w: 150, type: 'ledge' },
-            { x: 5860, y: 94,  w: 180, type: 'ledge' },
-            { x: 6520, y: 112, w: 130, type: 'ledge' }
-        ];
-
-        const palmTrees = [
-            160, 460, 820, 1280, 1880, 2240, 2980, 3440, 3880,
-            4520, 4960, 5420, 6080, 6680, 7280, 7720, 8180
-        ];
-
-        const flowers = [];
-        for (let fx = 120; fx < LEVEL_LENGTH - 300; fx += 210) {
-            const fy = getTerrainY(fx);
-            if (fy < 210) flowers.push({ x: fx, y: fy, phase: fx * 0.05 });
+        function setActiveStage(stageId) {
+            currentStage = window.StageEngine.getStage(stageId);
+            currentStageId = currentStage.id;
+            LEVEL_LENGTH = currentStage.length;
+            platforms = currentStage.platforms;
+            flowers = [];
+            for (let fx = 120; fx < LEVEL_LENGTH - 300; fx += 210) {
+                const fy = getTerrainY(fx);
+                if (fy < 210) flowers.push({ x: fx, y: fy, phase: fx * 0.05 });
+            }
         }
 
-        let levelRings = [];
-        let scatteredRings = [];
-        let badniks = [];
-        let springs = [];
-        let monitors = [];
-        let particles = [];
-        let checkpoints = [];
-        let signpost = { x: 8050, y: 176, triggered: false, spinTimer: 0 };
-
         function buildLevelEntities() {
+            setActiveStage(currentStageId);
             levelRings = [];
             scatteredRings = [];
             particles = [];
@@ -2149,68 +2300,48 @@
                 }
             };
 
-            addRingLine(260, 6, 22, -16);
-            addRingLine(760, 7, 22, -18, 22);
-            addRingLine(935, 5, 22, -84);
-            addRingLine(1520, 6, 28, -22, 18);
-            addRingLine(1980, 5, 24, -80);
-
-            // Loop-de-Loop inner ring arc
-            for (let i = 0; i < 10; i++) {
-                const a = Math.PI * 0.5 - (i / 10) * Math.PI * 2;
-                levelRings.push({
-                    x: loopDef.cx + Math.cos(a) * (loopDef.r - 12),
-                    y: loopDef.cy + Math.sin(a) * (loopDef.r - 12),
-                    collected: false
-                });
+            for (const line of currentStage.ringLines) {
+                addRingLine(line[0], line[1], line[2], line[3], line[4] || 0);
             }
 
-            addRingLine(3160, 6, 22, -20, 28);
-            addRingLine(3340, 6, 22, -96);
-            addRingLine(3720, 6, 22, -16);
-            addRingLine(4110, 6, 28, -24, 20);
-            addRingLine(4740, 5, 24, -88);
-            addRingLine(5220, 8, 22, -18);
-            addRingLine(5880, 6, 24, -98);
-            addRingLine(6420, 6, 22, -22, 24);
-            addRingLine(7040, 8, 22, -18);
-            addRingLine(7620, 6, 22, -16);
+            // Inner ring arcs for every Loop-de-Loop in this stage
+            for (const loopDef of currentStage.loops) {
+                for (let i = 0; i < 10; i++) {
+                    const a = Math.PI * 0.5 - (i / 10) * Math.PI * 2;
+                    levelRings.push({
+                        x: loopDef.cx + Math.cos(a) * (loopDef.r - 12),
+                        y: loopDef.cy + Math.sin(a) * (loopDef.r - 12),
+                        collected: false
+                    });
+                }
+            }
 
-            badniks = [
-                { type: 'motobug', x: 610,  y: 176, minX: 480,  maxX: 660,  vx: -0.9, alive: true },
-                { type: 'buzzer',  x: 1120, y: 108, minX: 980,  maxX: 1240, vx: -1.1, alive: true, baseY: 108 },
-                { type: 'masher',  x: 1610, y: 215, baseY: 215, vy: 0, alive: true, timer: 20 },
-                { type: 'motobug', x: 2180, y: 176, minX: 2050, maxX: 2300, vx: -1.0, alive: true },
-                { type: 'motobug', x: 3540, y: 176, minX: 3420, maxX: 3680, vx: -1.1, alive: true },
-                { type: 'buzzer',  x: 3890, y: 112, minX: 3740, maxX: 4000, vx: -1.2, alive: true, baseY: 112 },
-                { type: 'masher',  x: 4210, y: 215, baseY: 215, vy: 0, alive: true, timer: 45 },
-                { type: 'motobug', x: 5180, y: 176, minX: 5040, maxX: 5360, vx: -1.1, alive: true },
-                { type: 'buzzer',  x: 5620, y: 104, minX: 5480, maxX: 5760, vx: -1.2, alive: true, baseY: 104 },
-                { type: 'motobug', x: 6720, y: 176, minX: 6580, maxX: 6880, vx: -1.2, alive: true },
-                { type: 'buzzer',  x: 7360, y: 108, minX: 7220, maxX: 7480, vx: -1.3, alive: true, baseY: 108 }
-            ];
+            badniks = currentStage.badniks.map((b) => ({
+                ...b,
+                vy: 0,
+                alive: true
+            }));
 
-            springs = [
-                { x: 865,  y: getTerrainY(865),  power: -9.2, color: '#E82020', bounceTimer: 0 },
-                { x: 1910, y: getTerrainY(1910), power: -8.6, color: '#F8D020', bounceTimer: 0 },
-                { x: 3260, y: getTerrainY(3260), power: -9.8, color: '#E82020', bounceTimer: 0 },
-                { x: 4660, y: getTerrainY(4660), power: -9.2, color: '#E82020', bounceTimer: 0 },
-                { x: 5800, y: getTerrainY(5800), power: -9.8, color: '#E82020', bounceTimer: 0 }
-            ];
+            springs = currentStage.springs.map((sp) => ({
+                x: sp.x,
+                y: getTerrainY(sp.x),
+                power: sp.power,
+                color: sp.color,
+                bounceTimer: 0
+            }));
 
-            monitors = [
-                { x: 980,  y: 108, kind: 'rings',  broken: false },
-                { x: 2040, y: 112, kind: 'shield', broken: false },
-                { x: 4800, y: 104, kind: 'rings',  broken: false },
-                { x: 5960, y: 94,  kind: 'shield', broken: false }
-            ];
+            monitors = currentStage.monitors.map((m) => ({
+                ...m,
+                broken: false
+            }));
 
-            checkpoints = [
-                { x: 3120, y: 176, active: false },
-                { x: 5540, y: 176, active: false }
-            ];
+            checkpoints = currentStage.checkpoints.map((cx) => ({
+                x: cx,
+                y: getTerrainY(cx) > 215 ? 176 : getTerrainY(cx),
+                active: false
+            }));
 
-            signpost = { x: 8050, y: 176, triggered: false, spinTimer: 0 };
+            signpost = { x: currentStage.signpostX, y: 176, triggered: false, spinTimer: 0 };
         }
 
         // =========================================================================
@@ -2282,22 +2413,34 @@
             sonic.hurtTimer = 0;
             sonic.dead = false;
             sonic.inLoop = false;
+            sonic.activeLoop = null;
             sonic.loopCooldown = 0;
             cameraX = Math.max(0, sonic.x - 130);
         }
 
         // =========================================================================
-        // 7. UI OVERLAYS & 100% RELIABLE START / RESTART LOGIC
+        // 7. UI OVERLAYS, STAGE SELECT CATALOG & MULTI-STAGE START / RESTART LOGIC
         // =========================================================================
         const startOverlay = document.getElementById('startOverlay');
         const clearOverlay = document.getElementById('clearOverlay');
         const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const stageSelectModal = document.getElementById('stageSelectModal');
+        const stageCatalogGrid = document.getElementById('stageCatalogGrid');
+        const catalogClearedCount = document.getElementById('catalogClearedCount');
+        const clearTitle = document.getElementById('clearTitle');
+        const clearRankBadge = document.getElementById('clearRankBadge');
         const tallyText = document.getElementById('tallyText');
         const btnStartGame = document.getElementById('btnStartGame');
+        const btnStageSelect = document.getElementById('btnStageSelect');
+        const btnCloseStages = document.getElementById('btnCloseStages');
+        const btnNextStage = document.getElementById('btnNextStage');
+        const btnClearStages = document.getElementById('btnClearStages');
+        const btnOverStages = document.getElementById('btnOverStages');
         const btnEnterGarden = document.getElementById('btnEnterGarden');
         const btnClearToGarden = document.getElementById('btnClearToGarden');
         const btnOverToGarden = document.getElementById('btnOverToGarden');
         const btnNavHub = document.getElementById('btnNavHub');
+        const btnNavStages = document.getElementById('btnNavStages');
         const btnNavGarden = document.getElementById('btnNavGarden');
         const btnNavMarket = document.getElementById('btnNavMarket');
         const btnPlayAgain = document.getElementById('btnPlayAgain');
@@ -2306,20 +2449,130 @@
         const btnMusic = document.getElementById('btnMusic');
         const btnSfx = document.getElementById('btnSfx');
 
+        function countClearedStages() {
+            let n = 0;
+            for (const s of window.StageEngine.STAGES) {
+                if (stageProgressMap[s.id]?.cleared) n++;
+            }
+            return n;
+        }
+
+        function updateHubStageButton() {
+            const cleared = countClearedStages();
+            const hubCleared = document.getElementById('hubClearedCount');
+            if (hubCleared) hubCleared.textContent = String(cleared);
+            if (catalogClearedCount) catalogClearedCount.textContent = String(cleared);
+
+            const frontier = window.StageEngine.getStage(unlockedFrontierId);
+            if (btnStartGame && frontier) {
+                btnStartGame.textContent = cleared > 0
+                    ? `PLAY: ${frontier.zone} ${frontier.act}`
+                    : `PLAY: ${frontier.zone} 1`;
+            }
+        }
+
+        function renderStageCatalog() {
+            if (!stageCatalogGrid) return;
+            const SE = window.StageEngine;
+            const zoneGroups = [
+                { theme: 'emerald', name: 'ZONE 1 • EMERALD HILL', subtitle: 'TROPICAL HILLS', ids: ['ehz-1', 'ehz-2'] },
+                { theme: 'factory', name: 'ZONE 2 • IRON FACTORY', subtitle: 'STEEL REACTOR', ids: ['ifz-1', 'ifz-2'] },
+                { theme: 'lava', name: 'ZONE 3 • LAVA CAVERN', subtitle: 'MOLTEN CORE', ids: ['lcz-1', 'lcz-2'] },
+                { theme: 'jungle_fire', name: 'ZONE 4 • BLAZING JUNGLE', subtitle: 'WILDFIRE ESCAPE', ids: ['bjz-1', 'bjz-2'] }
+            ];
+
+            stageCatalogGrid.innerHTML = '';
+            for (const grp of zoneGroups) {
+                const t = SE.THEMES[grp.theme] || SE.THEMES.emerald;
+                const card = document.createElement('div');
+                card.className = 'zone-card';
+                card.style.borderColor = t.badgeColor;
+
+                const header = document.createElement('div');
+                header.className = 'zone-card-header';
+                header.innerHTML = `<div class="zone-card-title" style="color:${t.badgeColor};">${grp.name}</div><span class="zone-card-tag">${grp.subtitle}</span>`;
+                card.appendChild(header);
+
+                for (const sid of grp.ids) {
+                    const st = SE.getStage(sid);
+                    const rec = stageProgressMap[sid];
+                    const unlocked = SE.isUnlocked(sid, stageProgressMap);
+                    const isFrontier = sid === unlockedFrontierId && !rec?.cleared;
+
+                    const row = document.createElement('div');
+                    row.className = `act-row${unlocked ? '' : ' locked'}${isFrontier ? ' frontier' : ''}`;
+
+                    const meta = document.createElement('div');
+                    meta.className = 'act-meta';
+                    const badgeTxt = isFrontier ? `<span class="new-rec-chip">NEXT</span>` : '';
+                    const statsHtml = rec?.cleared
+                        ? `<span>TIME: <strong>${SE.formatTimeMs(rec.bestTimeMs)}</strong></span><span>BEST RINGS: <strong>● ${rec.bestRings}</strong></span>`
+                        : (unlocked ? `<span>PAR: <strong>${st.parTimeSec}s</strong> • <strong>${st.parRings} RINGS</strong></span>` : `<span>🔒 CLEAR PREVIOUS ACT</span>`);
+                    meta.innerHTML = `<div class="act-name">ACT ${st.act}${badgeTxt}</div><div class="act-stats">${statsHtml}</div>`;
+
+                    const right = document.createElement('div');
+                    right.className = 'act-right';
+
+                    if (rec?.cleared) {
+                        const rCol = SE.RANK_COLORS[rec.bestRank] || '#94a3b8';
+                        const rBadge = document.createElement('div');
+                        rBadge.className = 'rank-badge';
+                        rBadge.style.color = rCol;
+                        rBadge.textContent = rec.bestRank || 'C';
+                        right.appendChild(rBadge);
+                    }
+
+                    const playBtn = document.createElement('button');
+                    playBtn.type = 'button';
+                    playBtn.className = `retro-btn mini-btn${rec?.cleared ? '' : (unlocked ? ' garden-btn' : ' muted')}`;
+                    playBtn.textContent = rec?.cleared ? 'REPLAY' : (unlocked ? 'PLAY' : 'LOCKED');
+                    playBtn.disabled = !unlocked;
+                    if (unlocked) {
+                        playBtn.addEventListener('click', () => {
+                            closeStageSelectModal();
+                            startGame(sid);
+                        });
+                    }
+                    right.appendChild(playBtn);
+
+                    row.appendChild(meta);
+                    row.appendChild(right);
+                    card.appendChild(row);
+                }
+                stageCatalogGrid.appendChild(card);
+            }
+        }
+
+        function openStageSelectModal() {
+            if (window.ChaoGarden) ChaoGarden.closeAllModals();
+            renderStageCatalog();
+            stageSelectModal?.classList.remove('hidden');
+        }
+
+        function closeStageSelectModal() {
+            stageSelectModal?.classList.add('hidden');
+        }
+
         function syncAccountUI(acctState) {
             const topBank = document.getElementById('topBankRings');
             const hubTag = document.getElementById('hubPlayerTag');
             const hubBank = document.getElementById('hubBankRings');
-            const hubLife = document.getElementById('hubLifetimeRings');
             const hubChao = document.getElementById('hubChaoCount');
             if (acctState && acctState.user) {
                 if (topBank) topBank.textContent = acctState.user.rings;
                 if (hubTag) hubTag.textContent = acctState.user.player_tag;
                 if (hubBank) hubBank.textContent = acctState.user.rings;
-                if (hubLife) hubLife.textContent = acctState.user.total_rings_earned;
                 if (hubChao) hubChao.textContent = (acctState.chao || []).length;
             } else if (acctState && acctState.offline) {
                 if (hubTag) hubTag.textContent = 'OFFLINE PREVIEW';
+            }
+            if (acctState && acctState.stageProgress) {
+                stageProgressMap = acctState.stageProgress;
+            }
+            unlockedFrontierId = acctState?.nextStageId || window.StageEngine.getFrontierStageId(stageProgressMap);
+            updateHubStageButton();
+            if (stageSelectModal && !stageSelectModal.classList.contains('hidden')) {
+                renderStageCatalog();
             }
         }
 
@@ -2334,23 +2587,27 @@
             }
         }
 
-        async function bankCurrentRunOnClear(finishingRings, finalScore) {
+        async function bankCurrentRunOnClear(finishingRings, finalScore, timeMs, deaths) {
             if (window.ChaoGarden) {
-                await ChaoGarden.bankRings(finishingRings, finalScore);
+                return await ChaoGarden.bankRings(finishingRings, finalScore, timeMs, deaths);
             }
+            return null;
         }
 
         async function enterHub() {
             if (window.ChaoGarden) ChaoGarden.closeAllModals();
+            closeStageSelectModal();
             gameState = 'title';
             audio.stopMusic();
             clearOverlay.classList.add('hidden');
             gameOverOverlay.classList.add('hidden');
             startOverlay.classList.remove('hidden');
+            updateHubStageButton();
             updateNavVisibility();
         }
 
         async function enterGarden() {
+            closeStageSelectModal();
             if (window.ChaoGarden) {
                 ChaoGarden.closeAllModals();
                 ChaoGarden.resetSonicPosition();
@@ -2369,13 +2626,18 @@
             } catch (e) {}
         }
 
-        function startGame() {
+        function startGame(targetStageId) {
             try {
                 if (window.ChaoGarden) ChaoGarden.closeAllModals();
+                closeStageSelectModal();
+                const chosenId = targetStageId || unlockedFrontierId || currentStageId || 'ehz-1';
+                setActiveStage(chosenId);
+
                 score = 0;
                 rings = 0;
                 runRingsEarned = 0;
                 lives = 3;
+                deathsInRun = 0;
                 levelTimerFrames = 0;
                 respawnX = 90;
                 respawnY = 148;
@@ -2390,7 +2652,7 @@
 
                 gameState = 'playing';
                 updateNavVisibility();
-                if (window.ChaoGarden) ChaoGarden.startRun();
+                if (window.ChaoGarden) ChaoGarden.startRun(currentStageId);
 
                 // Focus canvas so keyboard controls work immediately without another click
                 try {
@@ -2414,7 +2676,7 @@
 
         // Bind both click and pointerdown/touchend safely (debounced so it fires once)
         let lastStartTrigger = 0;
-        function triggerStart(e) {
+        function triggerStart(e, explicitStageId) {
             if (e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2422,14 +2684,27 @@
             const now = Date.now();
             if (now - lastStartTrigger < 250) return;
             lastStartTrigger = now;
-            startGame();
+            startGame(explicitStageId);
         }
 
-        btnStartGame.addEventListener('click', triggerStart);
-        btnStartGame.addEventListener('pointerdown', triggerStart);
-        btnPlayAgain.addEventListener('click', triggerStart);
-        btnRetryGame.addEventListener('click', triggerStart);
-        btnRestart.addEventListener('click', triggerStart);
+        btnStartGame.addEventListener('click', (e) => triggerStart(e, unlockedFrontierId));
+        btnStartGame.addEventListener('pointerdown', (e) => triggerStart(e, unlockedFrontierId));
+        btnPlayAgain.addEventListener('click', (e) => triggerStart(e, currentStageId));
+        btnRetryGame.addEventListener('click', (e) => triggerStart(e, currentStageId));
+        btnRestart.addEventListener('click', (e) => triggerStart(e, currentStageId));
+        btnNextStage?.addEventListener('click', (e) => {
+            const nextId = window.StageEngine.getNextStageId(currentStageId);
+            triggerStart(e, nextId || currentStageId);
+        });
+
+        btnStageSelect?.addEventListener('click', (e) => { e.preventDefault(); openStageSelectModal(); });
+        btnNavStages?.addEventListener('click', () => openStageSelectModal());
+        btnClearStages?.addEventListener('click', (e) => { e.preventDefault(); openStageSelectModal(); });
+        btnOverStages?.addEventListener('click', (e) => { e.preventDefault(); openStageSelectModal(); });
+        btnCloseStages?.addEventListener('click', () => closeStageSelectModal());
+        stageSelectModal?.addEventListener('click', (e) => {
+            if (e.target === stageSelectModal) closeStageSelectModal();
+        });
 
         btnEnterGarden?.addEventListener('click', (e) => { e.preventDefault(); enterGarden(); });
         btnClearToGarden?.addEventListener('click', (e) => { e.preventDefault(); enterGarden(); });
@@ -2543,6 +2818,7 @@
             audio.sfxHurt();
             setTimeout(() => {
                 lives--;
+                deathsInRun++;
                 if (lives > 0) {
                     rings = 0;
                     resetSonicAtCheckpoint();
@@ -2572,25 +2848,27 @@
                 return;
             }
 
-            // --- FIXED SINGLE-REVOLUTION LOOP-DE-LOOP STATE MACHINE ---
-            if (sonic.inLoop) {
-                const angularStep = (sonic.loopSpeed / loopDef.r);
+            // --- FIXED SINGLE-REVOLUTION LOOP-DE-LOOP STATE MACHINE (MULTI-LOOP) ---
+            if (sonic.inLoop && sonic.activeLoop) {
+                const ld = sonic.activeLoop;
+                const angularStep = (sonic.loopSpeed / ld.r);
                 sonic.loopProgress += angularStep;
 
                 // Exact single revolution: 0 to 2π
                 if (sonic.loopProgress >= Math.PI * 2) {
                     sonic.inLoop = false;
+                    sonic.activeLoop = null;
                     sonic.loopCooldown = 55;
                     sonic.angle = 0;
                     sonic.grounded = true;
-                    sonic.y = loopDef.groundY - 16;
-                    sonic.x = loopDef.cx + sonic.loopDir * (loopDef.r * 0.45);
+                    sonic.y = ld.groundY - 16;
+                    sonic.x = ld.cx + sonic.loopDir * (ld.r * 0.45);
                     sonic.vx = sonic.loopDir * Math.max(5.8, sonic.loopSpeed);
                     sonic.vy = 0;
                 } else {
                     const theta = Math.PI * 0.5 - sonic.loopDir * sonic.loopProgress;
-                    sonic.x = loopDef.cx + Math.cos(theta) * (loopDef.r - 12);
-                    sonic.y = loopDef.cy + Math.sin(theta) * (loopDef.r - 12);
+                    sonic.x = ld.cx + Math.cos(theta) * (ld.r - 12);
+                    sonic.y = ld.cy + Math.sin(theta) * (ld.r - 12);
                     sonic.angle = -sonic.loopDir * sonic.loopProgress;
                     sonic.animFrame += 0.45;
                 }
@@ -2700,14 +2978,19 @@
                 if (sonic.x < 16) { sonic.x = 16; sonic.vx = 0; }
                 if (sonic.x > LEVEL_LENGTH - 24) { sonic.x = LEVEL_LENGTH - 24; sonic.vx = 0; }
 
-                // Check Loop-de-Loop Entry (requires speed >= 4.2 & cooldown === 0)
-                if (
-                    sonic.grounded &&
-                    sonic.loopCooldown === 0 &&
-                    Math.abs(sonic.x - loopDef.cx) < 16 &&
-                    Math.abs(sonic.vx) >= 4.2
-                ) {
+                // Check Loop-de-Loop Entry across all loops in currentStage
+                let enteredLoop = null;
+                if (sonic.grounded && sonic.loopCooldown === 0 && Math.abs(sonic.vx) >= 4.2) {
+                    for (const ld of currentStage.loops) {
+                        if (Math.abs(sonic.x - ld.cx) < 16) {
+                            enteredLoop = ld;
+                            break;
+                        }
+                    }
+                }
+                if (enteredLoop) {
                     sonic.inLoop = true;
+                    sonic.activeLoop = enteredLoop;
                     sonic.loopDir = Math.sign(sonic.vx);
                     sonic.loopSpeed = Math.max(5.6, Math.abs(sonic.vx));
                     sonic.loopProgress = 0;
@@ -2882,24 +3165,62 @@
                 signpost.triggered = true;
                 signpost.spinTimer = 75;
                 const finishRings = rings;
-                const secs = Math.floor(levelTimerFrames / 60);
+                const clearTimeMs = Math.max(1000, Math.round((levelTimerFrames / 60) * 1000));
+                const secs = Math.floor(clearTimeMs / 1000);
                 const timeBonus = Math.max(500, 10000 - secs * 100);
                 const ringBonus = finishRings * 100;
                 const finalScore = score + timeBonus + ringBonus;
+                const runDeaths = deathsInRun;
+                const clearedStage = currentStage;
                 audio.sfxSignpost();
-                // Bank only the rings Sonic actually finishes the level with
-                bankCurrentRunOnClear(finishRings, finalScore);
-                setTimeout(() => {
+
+                // Compute client preview rank immediately; server authoritative rank will refine on response
+                const preview = window.StageEngine.computeRank(clearedStage.id, {
+                    timeMs: clearTimeMs,
+                    rings: finishRings,
+                    score: finalScore,
+                    deaths: runDeaths
+                });
+                const bankPromise = bankCurrentRunOnClear(finishRings, finalScore, clearTimeMs, runDeaths);
+
+                setTimeout(async () => {
                     if (gameState !== 'playing') return;
                     gameState = 'clear';
                     updateNavVisibility();
                     score = finalScore;
                     audio.sfxActClear();
+
+                    const res = await bankPromise.catch(() => null);
+                    const finalRank = res?.rank || preview.rank;
+                    const rankColor = window.StageEngine.RANK_COLORS[finalRank] || '#facc15';
+                    const timeStr = window.StageEngine.formatTimeMs(res?.timeMs || clearTimeMs);
+                    const timeChip = res?.isNewBestTime ? `<span class="new-rec-chip">BEST!</span>` : '';
+                    const ringChip = res?.isNewBestRings ? `<span class="new-rec-chip">BEST!</span>` : '';
+                    const rankChip = res?.isNewBestRank ? `<span class="new-rec-chip">NEW!</span>` : '';
+
+                    if (clearTitle) {
+                        clearTitle.innerHTML = `${clearedStage.zone} ZONE<br>ACT ${clearedStage.act} CLEAR!`;
+                    }
+                    if (clearRankBadge) {
+                        clearRankBadge.textContent = finalRank;
+                        clearRankBadge.style.color = rankColor;
+                    }
                     tallyText.innerHTML =
-                        `RINGS BANKED .... +${finishRings}<br>` +
-                        `RING BONUS ...... ${ringBonus}<br>` +
-                        `TIME BONUS ...... ${timeBonus}<br>` +
+                        `TIME ............ ${timeStr}${timeChip}<br>` +
+                        `ENDING RINGS .... +${finishRings}${ringChip}<br>` +
+                        `RANK ............ ${finalRank}${rankChip}<br>` +
                         `TOTAL SCORE ..... ${score}`;
+
+                    const nextId = window.StageEngine.getNextStageId(clearedStage.id);
+                    if (btnNextStage) {
+                        if (nextId) {
+                            const nextSt = window.StageEngine.getStage(nextId);
+                            btnNextStage.style.display = '';
+                            btnNextStage.textContent = `NEXT: ${nextSt.zone} ${nextSt.act}`;
+                        } else {
+                            btnNextStage.style.display = 'none';
+                        }
+                    }
                     clearOverlay.classList.remove('hidden');
                 }, 1300);
             }
@@ -2922,202 +3243,14 @@
         }
 
         // =========================================================================
-        // 9. 4-LAYER PARALLAX BACKGROUND & EMERALD HILL RENDERER
+        // 9. 4-LAYER THEMED PARALLAX BACKGROUND & TERRAIN RENDERER (4 ZONES)
         // =========================================================================
         function drawBackground() {
-            // Layer 1: Bright Tropical Sky
-            const skyGrad = ctx.createLinearGradient(0, 0, 0, 140);
-            skyGrad.addColorStop(0, '#1848C8');
-            skyGrad.addColorStop(0.55, '#3888F8');
-            skyGrad.addColorStop(1, '#88D0FF');
-            ctx.fillStyle = skyGrad;
-            ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-            // Distant Clouds
-            const cloudOffset = -(cameraX * 0.08 + frameCount * 0.12) % 440;
-            const cloudTiles = Math.ceil(VIEW_W / 220) + 2;
-            ctx.fillStyle = '#FFFFFF';
-            for (let i = -1; i < cloudTiles; i++) {
-                const cx = cloudOffset + i * 220;
-                ctx.fillRect(cx + 20, 22, 72, 10);
-                ctx.fillRect(cx + 34, 14, 44, 8);
-                ctx.fillStyle = '#C8E8FF';
-                ctx.fillRect(cx + 16, 30, 80, 4);
-                ctx.fillStyle = '#FFFFFF';
-            }
-
-            // Layer 2: Distant Emerald Mountains & Animated Waterfalls
-            const mtnOffset = -(cameraX * 0.16) % 200;
-            const mtnTiles = Math.ceil(VIEW_W / 200) + 2;
-            for (let i = -1; i < mtnTiles; i++) {
-                const mx = mtnOffset + i * 200;
-                ctx.fillStyle = '#287858';
-                ctx.beginPath();
-                ctx.moveTo(mx, 142);
-                ctx.lineTo(mx + 60, 74);
-                ctx.lineTo(mx + 120, 142);
-                ctx.fill();
-
-                ctx.fillStyle = '#389868';
-                ctx.beginPath();
-                ctx.moveTo(mx + 80, 142);
-                ctx.lineTo(mx + 145, 84);
-                ctx.lineTo(mx + 210, 142);
-                ctx.fill();
-
-                // Animated Waterfall Strip
-                ctx.fillStyle = '#68C8FF';
-                ctx.fillRect(mx + 140, 96, 12, 46);
-                ctx.fillStyle = '#FFFFFF';
-                const wfShift = (frameCount * 2) % 12;
-                for (let wy = 96 + wfShift; wy < 142; wy += 12) {
-                    ctx.fillRect(mx + 142, wy, 8, 4);
-                }
-            }
-
-            // Layer 3: Shimmering Lake Water (Raster-Scrolled)
-            ctx.fillStyle = '#1860D0';
-            ctx.fillRect(0, 142, VIEW_W, 82);
-            for (let wy = 144; wy < 224; wy += 6) {
-                const shimmerX = (-(cameraX * (0.2 + (wy - 144) * 0.004)) + frameCount * 0.5) % 48;
-                ctx.fillStyle = wy % 12 === 0 ? '#48A0FF' : '#2878E8';
-                for (let sx = shimmerX - 48; sx < VIEW_W; sx += 48) {
-                    ctx.fillRect(sx, wy, 24, 2);
-                }
-            }
+            window.StageEngine.drawBackground(ctx, currentStage, cameraX, frameCount, VIEW_W, VIEW_H);
         }
 
         function drawTerrainAndProps() {
-            // Palm Trees
-            for (const px of palmTrees) {
-                const sx = Math.floor(px - cameraX);
-                if (sx < -40 || sx > VIEW_W + 40) continue;
-                const ty = getTerrainY(px);
-                if (ty > 215) continue;
-
-                // Segmented curved trunk
-                for (let seg = 0; seg < 6; seg++) {
-                    const tx = sx - Math.sin(seg * 0.4) * 4;
-                    const yPos = ty - 10 - seg * 9;
-                    ctx.fillStyle = seg % 2 === 0 ? '#B86020' : '#884010';
-                    ctx.fillRect(tx - 4, yPos, 8, 9);
-                    ctx.fillStyle = '#D88038';
-                    ctx.fillRect(tx - 3, yPos, 2, 9);
-                }
-                // Swaying Fronds
-                const sway = Math.sin(frameCount * 0.04 + px) * 2;
-                const topX = sx - 2;
-                const topY = ty - 64;
-                const fronds = [[-22, -4], [-18, -12], [22, -4], [18, -12], [0, -16]];
-                for (const [dx, dy] of fronds) {
-                    ctx.strokeStyle = '#188818';
-                    ctx.lineWidth = 4;
-                    ctx.beginPath();
-                    ctx.moveTo(topX, topY);
-                    ctx.quadraticCurveTo(topX + dx * 0.6, topY + dy - 6 + sway, topX + dx, topY + dy + 8 + sway);
-                    ctx.stroke();
-                    ctx.strokeStyle = '#40D838';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                }
-            }
-
-            // Loop-de-Loop Archway
-            const lcx = Math.floor(loopDef.cx - cameraX);
-            if (lcx > -100 && lcx < VIEW_W + 100) {
-                ctx.save();
-                ctx.strokeStyle = '#984010';
-                ctx.lineWidth = 18;
-                ctx.beginPath();
-                ctx.arc(lcx, loopDef.cy, loopDef.r, 0, Math.PI * 2);
-                ctx.stroke();
-
-                ctx.strokeStyle = '#D07020';
-                ctx.lineWidth = 12;
-                ctx.setLineDash([10, 10]);
-                ctx.beginPath();
-                ctx.arc(lcx, loopDef.cy, loopDef.r, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                ctx.strokeStyle = '#38C828';
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.arc(lcx, loopDef.cy, loopDef.r - 8, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // Checkered Emerald Hill Dirt Terrain
-            ctx.save();
-            ctx.translate(-Math.floor(cameraX), 0);
-            ctx.fillStyle = SPRITES.dirtPattern;
-            ctx.beginPath();
-            const startX = Math.max(0, Math.floor(cameraX) - 8);
-            const endX = Math.min(LEVEL_LENGTH, Math.floor(cameraX) + VIEW_W + 16);
-            ctx.moveTo(startX, VIEW_H);
-            for (let x = startX; x <= endX; x += 6) {
-                ctx.lineTo(x, getTerrainY(x));
-            }
-            ctx.lineTo(endX, VIEW_H);
-            ctx.closePath();
-            ctx.fill();
-
-            // Lush Overhanging Grass Top Layer
-            for (let x = startX; x < endX; x += 6) {
-                const y1 = getTerrainY(x);
-                if (y1 > 215) continue;
-                ctx.fillStyle = '#187818';
-                ctx.fillRect(x, y1, 7, 10);
-                ctx.fillStyle = '#30B828';
-                ctx.fillRect(x, y1 - 1, 7, 6);
-                ctx.fillStyle = '#68F048';
-                ctx.fillRect(x, y1 - 2, 7, 3);
-            }
-            ctx.restore();
-
-            // Animated Emerald Hill Sunflowers
-            for (const fl of flowers) {
-                const sx = Math.floor(fl.x - cameraX);
-                if (sx < -16 || sx > VIEW_W + 16) continue;
-                ctx.fillStyle = '#188818';
-                ctx.fillRect(sx - 1, fl.y - 14, 2, 14);
-                const pulse = Math.floor((frameCount * 0.1 + fl.phase) % 2);
-                ctx.fillStyle = pulse === 0 ? '#F8E000' : '#FF8800';
-                ctx.fillRect(sx - 4, fl.y - 19, 8, 8);
-                ctx.fillStyle = '#984010';
-                ctx.fillRect(sx - 2, fl.y - 17, 4, 4);
-            }
-
-            // Bridges & Floating Ledges
-            for (const p of platforms) {
-                const sx = Math.floor(p.x - cameraX);
-                if (sx + p.w < -16 || sx > VIEW_W + 16) continue;
-                if (p.type === 'bridge') {
-                    const logs = Math.floor(p.w / 14);
-                    for (let i = 0; i < logs; i++) {
-                        const lx = sx + i * 14;
-                        const sag = (sonic.x >= p.x && sonic.x <= p.x + p.w && sonic.grounded)
-                            ? Math.sin(((i + 0.5) / logs) * Math.PI) * 4
-                            : 0;
-                        ctx.fillStyle = '#783810';
-                        ctx.fillRect(lx, p.y + sag, 12, 8);
-                        ctx.fillStyle = '#C87830';
-                        ctx.fillRect(lx + 1, p.y + 1 + sag, 10, 4);
-                    }
-                } else {
-                    ctx.fillStyle = '#984010';
-                    ctx.fillRect(sx, p.y, p.w, 16);
-                    ctx.fillStyle = '#D07020';
-                    for (let tx = 0; tx < p.w; tx += 16) {
-                        ctx.fillRect(sx + tx, p.y + 4, 8, 10);
-                    }
-                    ctx.fillStyle = '#30B828';
-                    ctx.fillRect(sx - 2, p.y - 2, p.w + 4, 6);
-                    ctx.fillStyle = '#68F048';
-                    ctx.fillRect(sx - 2, p.y - 3, p.w + 4, 2);
-                }
-            }
+            window.StageEngine.drawTerrainAndProps(ctx, currentStage, getTerrainY, flowers, sonic, cameraX, frameCount, VIEW_W, VIEW_H);
         }
 
         function drawEntities() {
@@ -3322,23 +3455,31 @@
             drawShadowText('SONIC', 28, VIEW_H - 22, '#F8E000');
             drawShadowText(`x ${lives}`, 28, VIEW_H - 12, '#FFFFFF');
 
-            // Zone Title Card Slide-In (centered dynamically for widescreen)
+            // Top-Right Stage Badge
+            ctx.save();
+            ctx.textAlign = 'right';
+            ctx.font = '6px "Press Start 2P", monospace';
+            drawShadowText(`${currentStage.zone} ${currentStage.act}`, VIEW_W - 10, 10, '#BAE6FD');
+            ctx.restore();
+
+            // Zone Title Card Slide-In (centered dynamically with zone theme colors)
             if (titleCardTimer > 0) {
                 const alpha = Math.min(1, titleCardTimer / 25);
                 const cx = Math.floor(VIEW_W / 2);
+                const th = window.StageEngine.THEMES[currentStage.theme] || window.StageEngine.THEMES.emerald;
                 ctx.save();
                 ctx.globalAlpha = alpha;
-                ctx.fillStyle = '#1440C0';
+                ctx.fillStyle = th.cardBg;
                 ctx.fillRect(0, 58, VIEW_W, 64);
-                ctx.fillStyle = '#F8E000';
+                ctx.fillStyle = th.cardAccent;
                 ctx.fillRect(0, 118, VIEW_W, 5);
                 ctx.textAlign = 'center';
                 ctx.font = '7px "Press Start 2P", monospace';
-                drawShadowText('SONIC 2D ADVENTURE', cx, 65, '#78C0FF');
-                ctx.font = '14px "Press Start 2P", monospace';
-                drawShadowText('EMERALD HILL', cx, 80, '#FFFFFF');
+                drawShadowText('SONIC 2D ADVENTURE', cx, 65, th.cardSub);
+                ctx.font = '13px "Press Start 2P", monospace';
+                drawShadowText(currentStage.zone, cx, 80, '#FFFFFF');
                 ctx.font = '10px "Press Start 2P", monospace';
-                drawShadowText('ZONE  ACT 1', cx, 102, '#F8E000');
+                drawShadowText(`ZONE  ACT ${currentStage.act}`, cx, 102, th.cardAccent);
                 ctx.restore();
             }
         }
