@@ -265,13 +265,209 @@
             box-shadow: 0 4px 0 #900808;
             font-size: 10px;
         }
+
+        /* Persistent Account Bank & Chao Garden UI */
+        .bank-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: rgba(252, 224, 32, 0.14);
+            border: 2px solid #f8e000;
+            color: #f8e000;
+            font-size: 9px;
+            letter-spacing: 0.5px;
+        }
+        .retro-btn.garden-btn {
+            background: linear-gradient(180deg, #16a34a 0%, #166534 100%);
+            border-color: #4ade80;
+            box-shadow: 0 3px 0 #052e16;
+        }
+        .retro-btn.market-btn {
+            background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+            border-color: #fcd34d;
+            box-shadow: 0 3px 0 #451a03;
+        }
+        .retro-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(0.4);
+        }
+        .hub-account-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 14px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #38bdf8;
+            font-size: clamp(7px, 1.3vw, 9px);
+            color: #e2e8f0;
+        }
+        .hub-account-bar strong { color: #f8e000; }
+        .hub-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+        .play-big-btn.garden-big {
+            border-color: #4ade80;
+            background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+            box-shadow: 0 5px 0 #052e16, 0 8px 24px rgba(22, 163, 74, 0.45);
+            animation: none;
+        }
+
+        /* Floating Modals (Black Market & Chao Care) */
+        .arcade-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 10, 26, 0.82);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        .arcade-modal-backdrop.hidden { display: none !important; }
+        .arcade-modal-box {
+            width: 100%;
+            max-width: 680px;
+            max-height: 86vh;
+            overflow-y: auto;
+            background: #0f172a;
+            border: 3px solid #38bdf8;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 2px solid #1e293b;
+            padding-bottom: 10px;
+        }
+        .modal-title {
+            font-size: clamp(10px, 2vw, 13px);
+            color: #f8e000;
+        }
+        .shop-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .shop-tab.active {
+            border-color: #f8e000;
+            background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
+            color: #f8e000;
+        }
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+        }
+        .shop-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .shop-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .shop-item-name { font-size: 9px; color: #f8fafc; line-height: 1.4; }
+        .shop-item-desc { font-size: 7px; color: #94a3b8; line-height: 1.65; }
+        .shop-card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .shop-price { font-size: 8px; color: #f8e000; }
+        .item-owned {
+            font-size: 7px;
+            color: #4ade80;
+            background: rgba(22, 163, 74, 0.2);
+            border: 1px solid #4ade80;
+            border-radius: 5px;
+            padding: 2px 5px;
+        }
+
+        /* Chao Care Modal */
+        .chao-header-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .chao-title-name { font-size: 12px; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .chao-sub-meta { font-size: 7px; color: #94a3b8; margin-top: 6px; }
+        .chao-actions-top { display: flex; gap: 6px; }
+        .align-pill {
+            font-size: 7px;
+            padding: 3px 6px;
+            border-radius: 6px;
+            border: 1px solid currentColor;
+        }
+        .align-neutral { color: #7dd3fc; }
+        .align-hero { color: #fde047; }
+        .align-dark { color: #fb7185; }
+        .stat-list { display: flex; flex-direction: column; gap: 7px; }
+        .stat-row { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 8px; font-size: 8px; }
+        .stat-lbl { color: #cbd5e1; }
+        .stat-track { height: 10px; background: #020617; border: 1px solid #334155; border-radius: 5px; overflow: hidden; }
+        .stat-fill { height: 100%; transition: width 0.2s ease; }
+        .stat-val { color: #f8e000; text-align: right; }
+        .chao-section-title { font-size: 8px; color: #7dd3fc; margin-top: 4px; }
+        .chao-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .mini-btn { font-size: 7px; padding: 6px 8px; }
+        .mini-btn.active-hat { border-color: #f8e000; color: #f8e000; }
+        .muted-note { font-size: 7px; color: #94a3b8; line-height: 1.6; }
+
+        .game-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 23, 42, 0.96);
+            border: 2px solid #f8e000;
+            color: #f8e000;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 9px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 200;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+        }
+        .game-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     </style>
 </head>
 <body>
     <div class="arcade-wrapper">
         <div class="top-bar">
-            <div class="brand-title">SONIC 2D ADVENTURE // EMERALD HILL ZONE</div>
+            <div class="brand-title">SONIC 2D ADVENTURE</div>
             <div class="audio-controls">
+                <span id="bankBadge" class="bank-badge" title="Persistent Rings stored in Neon Postgres">● <span id="topBankRings">0</span> RINGS</span>
+                <button id="btnNavHub" class="retro-btn" type="button">HUB</button>
+                <button id="btnNavGarden" class="retro-btn garden-btn" type="button">CHAO GARDEN</button>
+                <button id="btnNavMarket" class="retro-btn market-btn hidden" type="button" style="display:none;">BLACK MARKET</button>
                 <button id="btnMusic" class="retro-btn" type="button">MUSIC: ON</button>
                 <button id="btnSfx" class="retro-btn" type="button">SFX: ON</button>
                 <button id="btnRestart" class="retro-btn restart-btn" type="button">RESTART</button>
@@ -283,24 +479,38 @@
             <div class="scanlines"></div>
 
             <div id="startOverlay" class="overlay-modal">
-                <div class="overlay-title">SONIC 2D ADVENTURE<br><span style="color:#4888ff;font-size:0.65em;">EMERALD HILL ZONE - ACT 1</span></div>
-                <div class="overlay-sub">
-                    16-Bit Genesis Pixel Art • Loop-de-Loop • 28-Bar FM Synth OST<br>
-                    Hold DOWN + tap JUMP to rev up your Spin Dash! (Or press ENTER)
+                <div class="overlay-title">SONIC 2D ADVENTURE<br><span style="color:#4888ff;font-size:0.62em;">EMERALD HILL ZONE &amp; CHAO GARDEN</span></div>
+                <div class="hub-account-bar">
+                    <span>PLAYER: <strong id="hubPlayerTag">LOADING...</strong></span>
+                    <span>BANK: <strong id="hubBankRings">0</strong> RINGS</span>
+                    <span>LIFETIME: <strong id="hubLifetimeRings">0</strong></span>
+                    <span>CHAO: <strong id="hubChaoCount">0</strong>/8</span>
                 </div>
-                <button id="btnStartGame" class="play-big-btn" type="button">PRESS START</button>
+                <div class="overlay-sub">
+                    Collect Rings in Emerald Hill Zone, then raise Chao &amp; shop at the Black Market!
+                </div>
+                <div class="hub-actions">
+                    <button id="btnStartGame" class="play-big-btn" type="button">PLAY STAGE</button>
+                    <button id="btnEnterGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
+                </div>
             </div>
 
             <div id="clearOverlay" class="overlay-modal hidden">
                 <div class="overlay-title">SONIC GOT THROUGH<br>ACT 1</div>
                 <div id="tallyText" class="overlay-sub" style="color:#fff; text-align:left; min-width:250px;"></div>
-                <button id="btnPlayAgain" class="play-big-btn" type="button">PLAY AGAIN</button>
+                <div class="hub-actions">
+                    <button id="btnPlayAgain" class="play-big-btn" type="button">PLAY AGAIN</button>
+                    <button id="btnClearToGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
+                </div>
             </div>
 
             <div id="gameOverOverlay" class="overlay-modal hidden">
                 <div class="overlay-title" style="color:#e01818;">GAME OVER</div>
-                <div class="overlay-sub">Out of lives! Ready for another high-speed run?</div>
-                <button id="btnRetryGame" class="play-big-btn" type="button">TRY AGAIN</button>
+                <div class="overlay-sub">Out of lives! Your collected rings have been banked.</div>
+                <div class="hub-actions">
+                    <button id="btnRetryGame" class="play-big-btn" type="button">TRY AGAIN</button>
+                    <button id="btnOverToGarden" class="play-big-btn garden-big" type="button">CHAO GARDEN</button>
+                </div>
             </div>
         </div>
 
@@ -315,12 +525,47 @@
 
         <div class="controls-bar">
             <div><span class="key-chip">◀ ▶ / A D</span>RUN</div>
-            <div><span class="key-chip">▼ / S</span>CROUCH & ROLL</div>
-            <div><span class="key-chip">SPACE / Z / X / ▲</span>JUMP</div>
-            <div><span class="key-chip">HOLD ▼ + TAP JUMP</span>SPIN DASH</div>
+            <div><span class="key-chip">▼ / S</span>CROUCH &amp; ROLL</div>
+            <div><span class="key-chip">SPACE / Z / ▲</span>JUMP</div>
+            <div><span class="key-chip">HOLD ▼ + JUMP</span>SPIN DASH</div>
+            <div><span class="key-chip">E / CLICK</span>CHAO &amp; SHOP</div>
         </div>
     </div>
 
+    <!-- Black Market Modal -->
+    <div id="marketModal" class="arcade-modal-backdrop hidden">
+        <div class="arcade-modal-box">
+            <div class="modal-header">
+                <div class="modal-title">★ CHAO BLACK MARKET ★</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span class="bank-badge">● <span id="marketRingCount">0</span> RINGS</span>
+                    <button id="btnCloseMarket" class="retro-btn restart-btn" type="button">CLOSE</button>
+                </div>
+            </div>
+            <div class="shop-tabs">
+                <button class="retro-btn shop-tab active" data-tab="egg" type="button">CHAO EGGS</button>
+                <button class="retro-btn shop-tab" data-tab="fruit" type="button">FRUITS &amp; DRIVES</button>
+                <button class="retro-btn shop-tab" data-tab="hat" type="button">HATS</button>
+                <button class="retro-btn shop-tab" data-tab="toy" type="button">GARDEN TOYS</button>
+            </div>
+            <div id="marketItemsGrid" class="shop-grid"></div>
+        </div>
+    </div>
+
+    <!-- Chao Care & SA2B Stats Modal -->
+    <div id="chaoModal" class="arcade-modal-backdrop hidden">
+        <div class="arcade-modal-box">
+            <div class="modal-header">
+                <div class="modal-title">♥ CHAO CARE &amp; STATS ♥</div>
+                <button id="btnCloseChao" class="retro-btn restart-btn" type="button">CLOSE</button>
+            </div>
+            <div id="chaoModalBody"></div>
+        </div>
+    </div>
+
+    <div id="gameToast" class="game-toast"></div>
+
+    <script src="/chao-garden.js"></script>
     <script>
     (() => {
         'use strict';
@@ -1044,6 +1289,39 @@
                 } catch (e) {}
             }
 
+            startGardenMusic() {
+                try {
+                    this.init();
+                    if (!this.ctx || !this.musicEnabled) return;
+                    this.stopMusic();
+                    this.isPlayingMusic = true;
+                    this.step = 0;
+
+                    const m = (note) => 440 * Math.pow(2, (note - 69) / 12);
+                    // Dreamy SA2B Neutral Chao Garden-inspired marimba/music-box loop (32 steps)
+                    const melody = [
+                        76, 0, 79, 0, 81, 0, 79, 0,  76, 0, 72, 0, 74, 0, 0, 0,
+                        74, 0, 76, 0, 79, 0, 83, 0,  81, 0, 79, 0, 76, 0, 0, 0
+                    ];
+                    const chords = [
+                        60, 0, 0, 0, 64, 0, 0, 0,    67, 0, 0, 0, 62, 0, 0, 0,
+                        65, 0, 0, 0, 69, 0, 0, 0,    67, 0, 0, 0, 64, 0, 0, 0
+                    ];
+
+                    this.musicTimer = setInterval(() => {
+                        if (!this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+                        const s = this.step % melody.length;
+                        if (melody[s]) {
+                            this.playFM(m(melody[s]), 0.34, { ratio: 3.0, modIndex: 65, modDecay: 0.14, vol: 0.085 });
+                        }
+                        if (chords[s]) {
+                            this.playFM(m(chords[s]), 0.55, { ratio: 1.0, modIndex: 30, modDecay: 0.25, vol: 0.065 });
+                        }
+                        this.step++;
+                    }, 220);
+                } catch (e) {}
+            }
+
             stopMusic() {
                 if (this.musicTimer) {
                     clearInterval(this.musicTimer);
@@ -1056,14 +1334,26 @@
         const audio = new GenesisAudio();
 
         // =========================================================================
-        // 4. INPUT MANAGER (KEYBOARD + TOUCH + ENTER/SPACE START)
+        // 4. INPUT MANAGER (KEYBOARD + TOUCH + CHAO GARDEN INTERACTIONS)
         // =========================================================================
         const keys = { left: false, right: false, down: false, jump: false, jumpPressed: false };
 
         function handleKey(e, isDown) {
             const code = e.code;
+            if (isDown && code === 'Escape' && window.ChaoGarden && ChaoGarden.isAnyModalOpen()) {
+                ChaoGarden.closeAllModals();
+                return;
+            }
+            if (window.ChaoGarden && ChaoGarden.isAnyModalOpen()) return;
+
             if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(code)) {
                 e.preventDefault();
+            }
+
+            if (isDown && gameState === 'garden' && (code === 'KeyE' || code === 'KeyF' || code === 'Enter')) {
+                e.preventDefault();
+                if (window.ChaoGarden) ChaoGarden.handleGardenAction(startGame);
+                return;
             }
 
             // Allow Enter or Space on title / clear / gameover screens to start immediately
@@ -1088,6 +1378,14 @@
 
         window.addEventListener('keydown', e => handleKey(e, true), { passive: false });
         window.addEventListener('keyup', e => handleKey(e, false), { passive: false });
+
+        canvas.addEventListener('click', (e) => {
+            if (gameState !== 'garden' || !window.ChaoGarden) return;
+            const rect = canvas.getBoundingClientRect();
+            const cx = ((e.clientX - rect.left) / rect.width) * VIEW_W;
+            const cy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
+            ChaoGarden.handleCanvasClick(cx, cy, startGame);
+        });
 
         function bindTouch(id, keyName, isJump = false) {
             const el = document.getElementById(id);
@@ -1269,6 +1567,7 @@
         let frameCount = 0;
         let score = 0;
         let rings = 0;
+        let runRingsEarned = 0;
         let lives = 3;
         let levelTimerFrames = 0;
         let cameraX = 0;
@@ -1342,16 +1641,84 @@
         const gameOverOverlay = document.getElementById('gameOverOverlay');
         const tallyText = document.getElementById('tallyText');
         const btnStartGame = document.getElementById('btnStartGame');
+        const btnEnterGarden = document.getElementById('btnEnterGarden');
+        const btnClearToGarden = document.getElementById('btnClearToGarden');
+        const btnOverToGarden = document.getElementById('btnOverToGarden');
+        const btnNavHub = document.getElementById('btnNavHub');
+        const btnNavGarden = document.getElementById('btnNavGarden');
+        const btnNavMarket = document.getElementById('btnNavMarket');
         const btnPlayAgain = document.getElementById('btnPlayAgain');
         const btnRetryGame = document.getElementById('btnRetryGame');
         const btnRestart = document.getElementById('btnRestart');
         const btnMusic = document.getElementById('btnMusic');
         const btnSfx = document.getElementById('btnSfx');
 
+        function syncAccountUI(acctState) {
+            const topBank = document.getElementById('topBankRings');
+            const hubTag = document.getElementById('hubPlayerTag');
+            const hubBank = document.getElementById('hubBankRings');
+            const hubLife = document.getElementById('hubLifetimeRings');
+            const hubChao = document.getElementById('hubChaoCount');
+            if (acctState && acctState.user) {
+                if (topBank) topBank.textContent = acctState.user.rings;
+                if (hubTag) hubTag.textContent = acctState.user.player_tag;
+                if (hubBank) hubBank.textContent = acctState.user.rings;
+                if (hubLife) hubLife.textContent = acctState.user.total_rings_earned;
+                if (hubChao) hubChao.textContent = (acctState.chao || []).length;
+            } else if (acctState && acctState.offline) {
+                if (hubTag) hubTag.textContent = 'OFFLINE PREVIEW';
+            }
+        }
+
+        function updateNavVisibility() {
+            if (btnNavMarket) {
+                btnNavMarket.style.display = gameState === 'garden' ? '' : 'none';
+            }
+        }
+
+        async function bankCurrentRunIfActive(completed = false) {
+            if (window.ChaoGarden && runRingsEarned > 0) {
+                await ChaoGarden.bankRings(runRingsEarned, score, completed);
+            }
+        }
+
+        async function enterHub() {
+            if (gameState === 'playing') await bankCurrentRunIfActive(false);
+            if (window.ChaoGarden) ChaoGarden.closeAllModals();
+            gameState = 'title';
+            audio.stopMusic();
+            clearOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            startOverlay.classList.remove('hidden');
+            updateNavVisibility();
+        }
+
+        async function enterGarden() {
+            if (gameState === 'playing') await bankCurrentRunIfActive(false);
+            if (window.ChaoGarden) {
+                ChaoGarden.closeAllModals();
+                ChaoGarden.resetSonicPosition();
+                ChaoGarden.loadAccount();
+            }
+            startOverlay.classList.add('hidden');
+            clearOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            gameState = 'garden';
+            updateNavVisibility();
+            try { canvas.focus(); window.focus(); } catch (e) {}
+            try {
+                audio.init();
+                audio.stopMusic();
+                if (audio.musicEnabled) audio.startGardenMusic();
+            } catch (e) {}
+        }
+
         function startGame() {
             try {
+                if (window.ChaoGarden) ChaoGarden.closeAllModals();
                 score = 0;
                 rings = 0;
+                runRingsEarned = 0;
                 lives = 3;
                 levelTimerFrames = 0;
                 respawnX = 90;
@@ -1366,6 +1733,8 @@
                 gameOverOverlay.classList.add('hidden');
 
                 gameState = 'playing';
+                updateNavVisibility();
+                if (window.ChaoGarden) ChaoGarden.startRun();
 
                 // Focus canvas so keyboard controls work immediately without another click
                 try {
@@ -1383,6 +1752,7 @@
                 // Fallback safety: ensure overlay hides even on unexpected error
                 startOverlay.classList.add('hidden');
                 gameState = 'playing';
+                updateNavVisibility();
             }
         }
 
@@ -1405,12 +1775,22 @@
         btnRetryGame.addEventListener('click', triggerStart);
         btnRestart.addEventListener('click', triggerStart);
 
+        btnEnterGarden?.addEventListener('click', (e) => { e.preventDefault(); enterGarden(); });
+        btnClearToGarden?.addEventListener('click', (e) => { e.preventDefault(); enterGarden(); });
+        btnOverToGarden?.addEventListener('click', (e) => { e.preventDefault(); enterGarden(); });
+        btnNavGarden?.addEventListener('click', () => enterGarden());
+        btnNavHub?.addEventListener('click', () => enterHub());
+        btnNavMarket?.addEventListener('click', () => {
+            if (window.ChaoGarden) ChaoGarden.openMarketModal();
+        });
+
         btnMusic.addEventListener('click', () => {
             audio.init();
             audio.musicEnabled = !audio.musicEnabled;
             btnMusic.textContent = audio.musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
             btnMusic.classList.toggle('muted', !audio.musicEnabled);
             if (audio.musicEnabled && gameState === 'playing') audio.startMusic();
+            else if (audio.musicEnabled && gameState === 'garden') audio.startGardenMusic();
             else audio.stopMusic();
             try { canvas.focus(); } catch (e) {}
         });
@@ -1483,6 +1863,7 @@
                 } else {
                     gameState = 'gameover';
                     audio.stopMusic();
+                    bankCurrentRunIfActive(false);
                     gameOverOverlay.classList.remove('hidden');
                 }
             }, 1300);
@@ -1704,6 +2085,7 @@
                 if (!r.collected && Math.hypot(sonic.x - r.x, sonic.y - r.y) < 18) {
                     r.collected = true;
                     rings++;
+                    runRingsEarned++;
                     score += 10;
                     audio.sfxRing();
                     spawnParticles(r.x, r.y, '#FCE020', 5, 1.8);
@@ -1756,7 +2138,7 @@
                         if (!sonic.grounded) sonic.vy = -4.5;
                         audio.sfxPop();
                         spawnParticles(m.x, m.y - 12, '#FFFFFF', 10, 2.8);
-                        if (m.kind === 'rings') { rings += 10; score += 100; audio.sfxRing(); }
+                        if (m.kind === 'rings') { rings += 10; runRingsEarned += 10; score += 100; audio.sfxRing(); }
                         else if (m.kind === 'shield') { sonic.shield = true; }
                     }
                 }
@@ -1806,6 +2188,7 @@
                     respawnY = cp.y - 20;
                     audio.sfxCheckpoint();
                     spawnParticles(cp.x, cp.y - 30, '#E82020', 8, 2.2);
+                    bankCurrentRunIfActive(false);
                 }
             }
 
@@ -1821,7 +2204,9 @@
                     const ringBonus = rings * 100;
                     score += timeBonus + ringBonus;
                     audio.sfxActClear();
+                    bankCurrentRunIfActive(true);
                     tallyText.innerHTML =
+                        `RINGS BANKED .... +${runRingsEarned}<br>` +
                         `RING BONUS ...... ${ringBonus}<br>` +
                         `TIME BONUS ...... ${timeBonus}<br>` +
                         `TOTAL SCORE ..... ${score}`;
@@ -2268,18 +2653,31 @@
         // 12. MAIN ANIMATION LOOP
         // =========================================================================
         function gameLoop() {
-            updateGame();
-            drawBackground();
-            drawTerrainAndProps();
-            drawEntities();
-            drawSonic();
-            drawHUD();
+            if (gameState === 'garden' && window.ChaoGarden) {
+                frameCount++;
+                ChaoGarden.updateGarden(keys, audio);
+                ChaoGarden.drawGarden(ctx, SPRITES);
+                keys.jumpPressed = false;
+            } else {
+                updateGame();
+                drawBackground();
+                drawTerrainAndProps();
+                drawEntities();
+                drawSonic();
+                drawHUD();
+            }
             requestAnimationFrame(gameLoop);
         }
 
         window.addEventListener('load', () => {
             initSprites();
             buildLevelEntities();
+            if (window.ChaoGarden) {
+                ChaoGarden.wireModalControls();
+                ChaoGarden.onStateChange(syncAccountUI);
+                ChaoGarden.loadAccount();
+            }
+            updateNavVisibility();
             requestAnimationFrame(gameLoop);
         });
     })();
