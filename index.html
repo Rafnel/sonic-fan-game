@@ -502,6 +502,13 @@
             .shop-grid { grid-template-columns: 1fr; }
         }
 
+        .retro-btn.fs-btn {
+            display: none;
+            background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 3px 0 #0c4a6e;
+        }
+
         /* Landscape Mobile Fullscreen (Sonic 1 / Sonic 2 Mobile Port Style!) */
         @media ((max-height: 540px) and (orientation: landscape)), ((pointer: coarse) and (orientation: landscape) and (max-width: 1024px)) {
             body {
@@ -518,32 +525,53 @@
                 max-width: none;
                 gap: 0;
                 justify-content: flex-start;
-                align-items: center;
+                align-items: stretch;
             }
             .top-bar {
                 width: 100%;
                 flex-shrink: 0;
                 z-index: 45;
-                padding: max(3px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left));
-                gap: 6px;
+                padding: max(2px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left));
+                gap: 5px;
                 background: rgba(10, 16, 36, 0.96);
                 border: none;
                 border-bottom: 1px solid #2040e0;
                 border-radius: 0;
                 box-shadow: none;
                 justify-content: space-between;
+                flex-wrap: nowrap;
             }
-            .brand-title { font-size: 8px; }
-            .audio-controls { gap: 4px; }
-            .retro-btn { font-size: 7px; padding: 4px 7px; box-shadow: 0 2px 0 #0a144a; }
-            .bank-badge { font-size: 7px; padding: 3px 7px; border-width: 1px; }
+            .brand-title { font-size: 7px; white-space: nowrap; }
+            .audio-controls {
+                gap: 4px;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+            }
+            .audio-controls::-webkit-scrollbar { display: none; }
+            .retro-btn {
+                font-size: 6px;
+                padding: 4px 6px;
+                box-shadow: 0 2px 0 #0a144a;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .retro-btn.fs-btn { display: inline-flex; }
+            .bank-badge {
+                font-size: 6px;
+                padding: 3px 6px;
+                border-width: 1px;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
             .screen-frame {
-                flex: 1;
+                flex: 1 1 auto;
                 min-height: 0;
-                height: calc(100dvh - 32px);
-                width: auto;
+                width: 100%;
                 max-width: 100vw;
-                aspect-ratio: 400 / 224;
+                height: auto;
+                aspect-ratio: auto;
                 border: none;
                 border-radius: 0;
                 box-shadow: none;
@@ -554,7 +582,7 @@
                 right: 0;
                 bottom: 0;
                 z-index: 40;
-                padding: 0 max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+                padding: 0 max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
                 pointer-events: none;
                 background: none;
                 align-items: flex-end;
@@ -562,13 +590,34 @@
             .touch-controls .sonic-dpad,
             .touch-controls .action-pad {
                 pointer-events: auto;
-                opacity: 0.78;
+                opacity: 0.76;
             }
-            .sonic-dpad { width: 120px; height: 120px; }
-            .dpad-thumb { width: 38px; height: 38px; margin-left: -19px; margin-top: -19px; }
-            .touch-btn.jump-btn { width: 72px; height: 72px; font-size: 9px; }
-            .touch-btn.spin-btn { width: 54px; height: 54px; font-size: 7px; }
-            .touch-btn.pet-btn, .touch-btn.act-btn { width: 56px; height: 56px; font-size: 7px; }
+            .sonic-dpad {
+                width: clamp(86px, 34dvh, 122px);
+                height: clamp(86px, 34dvh, 122px);
+            }
+            .dpad-dir { font-size: clamp(10px, 4dvh, 14px); }
+            .dpad-thumb {
+                width: clamp(28px, 11dvh, 38px);
+                height: clamp(28px, 11dvh, 38px);
+                margin-left: calc(clamp(28px, 11dvh, 38px) / -2);
+                margin-top: calc(clamp(28px, 11dvh, 38px) / -2);
+            }
+            .touch-btn.jump-btn {
+                width: clamp(52px, 22dvh, 72px);
+                height: clamp(52px, 22dvh, 72px);
+                font-size: clamp(7px, 2.8dvh, 9px);
+            }
+            .touch-btn.spin-btn {
+                width: clamp(40px, 16dvh, 54px);
+                height: clamp(40px, 16dvh, 54px);
+                font-size: 6px;
+            }
+            .touch-btn.pet-btn, .touch-btn.act-btn {
+                width: clamp(42px, 17dvh, 56px);
+                height: clamp(42px, 17dvh, 56px);
+                font-size: 6px;
+            }
             /* Hide floating landscape touch controls on Hub/Clear/GameOver menus */
             body[data-mode="title"] .touch-controls,
             body[data-mode="clear"] .touch-controls,
@@ -576,14 +625,49 @@
                 display: none !important;
             }
             .overlay-modal {
-                padding: 12px 16px;
+                padding: 8px 14px;
+                gap: 6px;
+                justify-content: safe center;
+            }
+            .overlay-title { font-size: clamp(10px, 4.2dvh, 16px); line-height: 1.35; }
+            .overlay-sub { font-size: clamp(6px, 2.3dvh, 8px); line-height: 1.4; max-width: 560px; }
+            .hub-account-bar {
+                padding: 4px 10px;
+                gap: 4px 12px;
+                font-size: clamp(6px, 2.2dvh, 8px);
+            }
+            .hub-actions { gap: 8px; }
+            .play-big-btn {
+                padding: 7px 14px;
+                font-size: clamp(7px, 2.8dvh, 10px);
+                border-width: 2px;
+                box-shadow: 0 3px 0 #0a144a;
+            }
+            #tallyText { min-width: 0 !important; font-size: 7px; line-height: 1.45; }
+            .arcade-modal-backdrop { padding: 6px; }
+            .arcade-modal-box {
+                max-height: calc(100dvh - 12px);
+                width: min(760px, 96vw);
+                padding: 10px 12px;
                 gap: 8px;
             }
-            .overlay-title { font-size: clamp(12px, 3vw, 18px); }
-            .overlay-sub { font-size: 7px; line-height: 1.5; }
-            .play-big-btn { padding: 9px 16px; font-size: 9px; }
-            .arcade-modal-backdrop { padding: 8px; }
-            .arcade-modal-box { max-height: 92dvh; padding: 12px; }
+            .modal-title { font-size: 10px; }
+            .shop-tabs { gap: 5px; }
+            .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .shop-card { padding: 8px; gap: 5px; }
+            .chao-detail-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+        }
+
+        /* Ultra-short phone landscape (browser URL + bottom toolbar visible) */
+        @media (orientation: landscape) and (max-height: 360px) {
+            .brand-title { display: none; }
+            .top-bar { justify-content: center; }
+            #startOverlay .overlay-sub { display: none; }
+            .overlay-modal { padding: 6px 12px; gap: 5px; }
+            .arcade-modal-backdrop { padding: 4px; }
+            .arcade-modal-box { max-height: calc(100dvh - 8px); padding: 8px 10px; gap: 6px; }
+            .modal-title { font-size: 9px; }
+            .shop-card-desc { font-size: 6px; line-height: 1.35; }
         }
 
         /* Ensure modals remain crisp & scrollable on all narrow phones */
@@ -801,6 +885,7 @@
                 <button id="btnMusic" class="retro-btn" type="button">MUSIC: ON</button>
                 <button id="btnSfx" class="retro-btn" type="button">SFX: ON</button>
                 <button id="btnRestart" class="retro-btn restart-btn" type="button">RESTART</button>
+                <button id="btnFullscreen" class="retro-btn fs-btn" type="button" title="Toggle Fullscreen">⛶ FULL</button>
             </div>
         </div>
 
@@ -918,9 +1003,27 @@
         const ctx = canvas.getContext('2d', { alpha: false });
         ctx.imageSmoothingEnabled = false;
 
-        const VIEW_W = 400;
+        let VIEW_W = 400;
         const VIEW_H = 224;
         const LEVEL_LENGTH = 8600;
+        const screenFrameEl = document.querySelector('.screen-frame');
+        const landscapeMobileMQ = window.matchMedia('((max-height: 540px) and (orientation: landscape)), ((pointer: coarse) and (orientation: landscape) and (max-width: 1024px))');
+
+        function resizeGameCanvas() {
+            let targetW = 400;
+            if (landscapeMobileMQ.matches && screenFrameEl) {
+                const rect = screenFrameEl.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    targetW = Math.max(400, Math.min(640, Math.round(VIEW_H * (rect.width / rect.height))));
+                }
+            }
+            if (canvas.width !== targetW || VIEW_W !== targetW) {
+                VIEW_W = targetW;
+                canvas.width = VIEW_W;
+                canvas.height = VIEW_H;
+                ctx.imageSmoothingEnabled = false;
+            }
+        }
 
         // =========================================================================
         // 2. PALETTE-INDEXED PIXEL-ART SPRITE BAKER
@@ -2356,6 +2459,36 @@
             try { canvas.focus(); } catch (e) {}
         });
 
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        function syncFullscreenBtn() {
+            if (!btnFullscreen) return;
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            btnFullscreen.textContent = isFs ? '✕ EXIT' : '⛶ FULL';
+            resizeGameCanvas();
+        }
+        btnFullscreen?.addEventListener('click', async () => {
+            try {
+                const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                if (isFs) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } else {
+                    const el = document.documentElement;
+                    if (el.requestFullscreen) await el.requestFullscreen();
+                    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                    try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+                }
+            } catch (e) {}
+            setTimeout(syncFullscreenBtn, 120);
+        });
+        document.addEventListener('fullscreenchange', syncFullscreenBtn);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+        window.addEventListener('resize', resizeGameCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeGameCanvas, 150));
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', resizeGameCanvas);
+        }
+
         // =========================================================================
         // 8. CORE UPDATE LOOP (SONIC 2 PHYSICS + FIXED SINGLE-REV LOOP-DE-LOOP)
         // =========================================================================
@@ -2782,7 +2915,7 @@
             }
 
             // Smooth Sonic 2 Look-Ahead Camera
-            const targetCamX = Math.max(0, Math.min(LEVEL_LENGTH - VIEW_W, sonic.x - 145 + sonic.facing * 24));
+            const targetCamX = Math.max(0, Math.min(LEVEL_LENGTH - VIEW_W, sonic.x - VIEW_W * 0.36 + sonic.facing * 24));
             cameraX += (targetCamX - cameraX) * 0.18;
 
             keys.jumpPressed = false;
@@ -2802,8 +2935,9 @@
 
             // Distant Clouds
             const cloudOffset = -(cameraX * 0.08 + frameCount * 0.12) % 440;
+            const cloudTiles = Math.ceil(VIEW_W / 220) + 2;
             ctx.fillStyle = '#FFFFFF';
-            for (let i = -1; i < 3; i++) {
+            for (let i = -1; i < cloudTiles; i++) {
                 const cx = cloudOffset + i * 220;
                 ctx.fillRect(cx + 20, 22, 72, 10);
                 ctx.fillRect(cx + 34, 14, 44, 8);
@@ -2814,7 +2948,8 @@
 
             // Layer 2: Distant Emerald Mountains & Animated Waterfalls
             const mtnOffset = -(cameraX * 0.16) % 200;
-            for (let i = -1; i < 4; i++) {
+            const mtnTiles = Math.ceil(VIEW_W / 200) + 2;
+            for (let i = -1; i < mtnTiles; i++) {
                 const mx = mtnOffset + i * 200;
                 ctx.fillStyle = '#287858';
                 ctx.beginPath();
@@ -3187,27 +3322,29 @@
             drawShadowText('SONIC', 28, VIEW_H - 22, '#F8E000');
             drawShadowText(`x ${lives}`, 28, VIEW_H - 12, '#FFFFFF');
 
-            // Zone Title Card Slide-In
+            // Zone Title Card Slide-In (centered dynamically for widescreen)
             if (titleCardTimer > 0) {
                 const alpha = Math.min(1, titleCardTimer / 25);
+                const cx = Math.floor(VIEW_W / 2);
                 ctx.save();
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = '#1440C0';
                 ctx.fillRect(0, 58, VIEW_W, 64);
                 ctx.fillStyle = '#F8E000';
                 ctx.fillRect(0, 118, VIEW_W, 5);
+                ctx.textAlign = 'center';
                 ctx.font = '7px "Press Start 2P", monospace';
-                drawShadowText('SONIC 2D ADVENTURE', 132, 65, '#78C0FF');
+                drawShadowText('SONIC 2D ADVENTURE', cx, 65, '#78C0FF');
                 ctx.font = '14px "Press Start 2P", monospace';
-                drawShadowText('EMERALD HILL', 105, 80, '#FFFFFF');
+                drawShadowText('EMERALD HILL', cx, 80, '#FFFFFF');
                 ctx.font = '10px "Press Start 2P", monospace';
-                drawShadowText('ZONE  ACT 1', 142, 102, '#F8E000');
+                drawShadowText('ZONE  ACT 1', cx, 102, '#F8E000');
                 ctx.restore();
             }
         }
 
         // =========================================================================
-        // 12. MAIN ANIMATION LOOP
+        // 12. MAIN ANIMATION LOOP (FIXED 60HZ TIMESTEP — HARDWARE INDEPENDENT)
         // =========================================================================
         const touchPetBtn = document.getElementById('touchPet');
         const touchActBtn = document.getElementById('touchAct');
@@ -3231,25 +3368,68 @@
             touchActBtn?.classList.toggle('glow-ready', Boolean(p));
         }
 
-        function gameLoop() {
+        const FIXED_STEP_MS = 1000 / 60;
+        const MAX_STEPS_PER_FRAME = 5;
+        let lastFrameTime = 0;
+        let accumulatorMs = 0;
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                lastFrameTime = performance.now();
+                accumulatorMs = 0;
+            }
+        });
+
+        function stepSimulation() {
             if (gameState === 'garden' && window.ChaoGarden) {
                 frameCount++;
-                ChaoGarden.updateGarden(keys, audio);
-                ChaoGarden.drawGarden(ctx, SPRITES);
-                syncGardenTouchButtons();
+                ChaoGarden.updateGarden(keys, audio, VIEW_W);
                 keys.jumpPressed = false;
             } else {
                 updateGame();
+            }
+        }
+
+        function renderFrame() {
+            if (gameState === 'garden' && window.ChaoGarden) {
+                ChaoGarden.drawGarden(ctx, SPRITES);
+                syncGardenTouchButtons();
+            } else {
                 drawBackground();
                 drawTerrainAndProps();
                 drawEntities();
                 drawSonic();
                 drawHUD();
             }
+        }
+
+        function gameLoop(now) {
+            if (!lastFrameTime) lastFrameTime = now;
+            const elapsed = Math.min(250, Math.max(0, now - lastFrameTime));
+            lastFrameTime = now;
+            accumulatorMs += elapsed;
+
+            // Snap tiny sub-millisecond 60Hz jitter so 60Hz monitors never double-step or skip
+            if (accumulatorMs >= FIXED_STEP_MS - 0.5 && accumulatorMs < FIXED_STEP_MS) {
+                accumulatorMs = FIXED_STEP_MS;
+            }
+
+            let steps = 0;
+            while (accumulatorMs >= FIXED_STEP_MS && steps < MAX_STEPS_PER_FRAME) {
+                stepSimulation();
+                accumulatorMs -= FIXED_STEP_MS;
+                steps++;
+            }
+            if (steps >= MAX_STEPS_PER_FRAME) {
+                accumulatorMs = 0;
+            }
+
+            renderFrame();
             requestAnimationFrame(gameLoop);
         }
 
         window.addEventListener('load', () => {
+            resizeGameCanvas();
             initSprites();
             buildLevelEntities();
             if (window.ChaoGarden) {

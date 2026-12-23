@@ -466,7 +466,7 @@
     // =========================================================================
     // 3. 2D WALKABLE CHAO GARDEN WORLD & AUTONOMOUS CHAO AI
     // =========================================================================
-    const GARDEN_W = 760;
+    const GARDEN_W = 820;
     const GROUND_Y = 176;
     const POND_X1 = 460;
     const POND_X2 = 626;
@@ -539,7 +539,7 @@
         }
     }
 
-    function updateGarden(keys, audio) {
+    function updateGarden(keys, audio, viewW = 400) {
         gardenFrame++;
         const modalOpen = isAnyModalOpen();
 
@@ -588,8 +588,9 @@
             gardenSonic.idleTimer++;
         }
 
-        // Smooth camera
-        const targetCam = Math.max(0, Math.min(GARDEN_W - 400, gardenSonic.x - 190));
+        // Smooth camera adapting to dynamic widescreen viewport width
+        const maxCam = Math.max(0, GARDEN_W - viewW);
+        const targetCam = Math.max(0, Math.min(maxCam, gardenSonic.x - viewW * 0.48));
         gardenCamX += (targetCam - gardenCamX) * 0.12;
 
         // --- 2. BEACH BALL TOY PHYSICS (if owned!) ---
@@ -1322,7 +1323,7 @@
     function drawGarden(ctx, sonicSprites) {
         ensureChaoSpritesBaked();
         ensureGardenSceneryBaked();
-        const VIEW_W = 400;
+        const VIEW_W = ctx.canvas.width || 400;
         const VIEW_H = 224;
 
         // 1. DREAMY 16-BIT SA2B NEUTRAL CHAO GARDEN SKY
@@ -1335,26 +1336,30 @@
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
         // Warm sun glow in upper right
+        const sunX = VIEW_W - 60;
         ctx.fillStyle = 'rgba(255, 250, 205, 0.25)';
-        ctx.beginPath(); ctx.arc(340, 34, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sunX, 34, 34, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(255, 252, 225, 0.45)';
-        ctx.beginPath(); ctx.arc(340, 34, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sunX, 34, 18, 0, Math.PI * 2); ctx.fill();
 
         // Fluffy pixel-art drifting clouds (2 parallax speeds!)
         const cShiftFar = -(gardenCamX * 0.08 + gardenFrame * 0.06) % 240;
-        for (let i = -1; i < 3; i++) {
+        const cFarCount = Math.ceil(VIEW_W / 240) + 2;
+        for (let i = -1; i < cFarCount; i++) {
             const cx = Math.floor(cShiftFar + i * 240);
             ctx.drawImage(bakedScenery.cloudSmall, cx + 125, 36);
         }
         const cShiftNear = -(gardenCamX * 0.14 + gardenFrame * 0.11) % 280;
-        for (let i = -1; i < 3; i++) {
+        const cNearCount = Math.ceil(VIEW_W / 280) + 2;
+        for (let i = -1; i < cNearCount; i++) {
             const cx = Math.floor(cShiftNear + i * 280);
             ctx.drawImage(bakedScenery.cloudBig, cx + 18, 16);
         }
 
         // Far misty lavender-azure mountain silhouettes
         const mtShift = -(gardenCamX * 0.16) % 260;
-        for (let i = -1; i < 3; i++) {
+        const mtCount = Math.ceil(VIEW_W / 260) + 2;
+        for (let i = -1; i < mtCount; i++) {
             const mx = Math.floor(mtShift + i * 260);
             ctx.fillStyle = '#8CCAE8';
             ctx.beginPath();
@@ -1383,7 +1388,8 @@
 
         // Mid-ground Lush Terraced Hills + SA2B Marble Ruins & Chao Gazebo!
         const hillShift = -(gardenCamX * 0.28) % 260;
-        for (let i = -1; i < 3; i++) {
+        const hillCount = Math.ceil(VIEW_W / 260) + 2;
+        for (let i = -1; i < hillCount; i++) {
             const hx = Math.floor(hillShift + i * 260);
             // Back emerald hill
             ctx.fillStyle = '#3DA262';
@@ -1412,7 +1418,8 @@
 
         // Rolling near-background garden hedge line
         const hedgeShift = -(gardenCamX * 0.45) % 90;
-        for (let i = -1; i < 6; i++) {
+        const hedgeCount = Math.ceil(VIEW_W / 90) + 2;
+        for (let i = -1; i < hedgeCount; i++) {
             const bx = Math.floor(hedgeShift + i * 90);
             ctx.fillStyle = '#267E44';
             ctx.beginPath();
@@ -1877,7 +1884,9 @@
         drawHudTxt('CHAO GARDEN', 10, 8, '#FCE020');
         drawHudTxt(`BANK: ${state.user ? state.user.rings : 0} RINGS`, 10, 20, '#FFFFFF');
         drawHudTxt(`CHAO: ${state.chao.length}/8`, 10, 32, '#B8ECFF');
-        drawHudTxt('P: PET  E/CLICK: CARE', 238, 8, '#E0F2FE');
+        ctx.textAlign = 'right';
+        drawHudTxt('P: PET  E/CLICK: CARE', VIEW_W - 10, 8, '#E0F2FE');
+        ctx.textAlign = 'left';
     }
 
     function petNearestChao(audio) {
