@@ -2432,7 +2432,7 @@
             facing: 1, grounded: false, rolling: false, crouching: false, skidding: false,
             spindash: false, spindashCharge: 0, springing: false,
             flying: false, flightEnergy: MAX_FLIGHT_FRAMES, flightTired: false, flapCooldown: 0, flightSfxTimer: 0,
-            homingActive: false, homingTarget: null, homingLockTarget: null, homingTimer: 0, homingUsed: false,
+            homingActive: false, homingTarget: null, homingLockTarget: null, homingTimer: 0, homingUsed: false, homingGrace: 0,
             homingTrail: [], homingShockwave: null,
             angle: 0, animFrame: 0, idleTimer: 0,
             invulnTimer: 0, hurtTimer: 0, shield: false, dead: false,
@@ -2524,6 +2524,7 @@
             sonic.homingLockTarget = null;
             sonic.homingTimer = 0;
             sonic.homingUsed = false;
+            sonic.homingGrace = 0;
             sonic.homingTrail = [];
             sonic.homingShockwave = null;
             sonic.angle = 0;
@@ -3049,6 +3050,7 @@
                     sonic.homingTrail[i].life--;
                     if (sonic.homingTrail[i].life <= 0) sonic.homingTrail.splice(i, 1);
                 }
+                if (sonic.homingGrace > 0) sonic.homingGrace--;
                 if (sonic.homingShockwave) {
                     sonic.homingShockwave.r += 2.6;
                     sonic.homingShockwave.life--;
@@ -3234,11 +3236,12 @@
                         if (!stillValid || sonic.homingTimer <= 0) {
                             sonic.homingActive = false;
                             sonic.homingTarget = null;
+                            sonic.homingGrace = 8;
                             sonic.vx *= 0.65;
                             sonic.vy = Math.max(-2.5, Math.min(2.5, sonic.vy));
                         } else {
                             const tx = tgt.ref.x;
-                            const ty = tgt.kind === 'monitor' ? tgt.ref.y - 12 : tgt.ref.y;
+                            const ty = tgt.kind === 'monitor' ? tgt.ref.y - 12 : tgt.ref.y - 4;
                             const dx = tx - sonic.x;
                             const dy = ty - sonic.y;
                             const dist = Math.max(1, Math.hypot(dx, dy));
@@ -3327,6 +3330,15 @@
                     sonic.loopSpeed = Math.max(5.6, Math.abs(sonic.vx));
                     sonic.loopProgress = 0;
                     sonic.loopAngle = Math.PI * 0.5;
+                } else if (sonic.homingActive) {
+                    // Do NOT snap to ground or uncurl Sonic while actively Homing Attacking a target!
+                    // Simply clamp above solid terrain so he skims cleanly into ground badniks (Motobugs).
+                    const ty = getTerrainY(sonic.x);
+                    if (ty < 9000 && sonic.y + 16 > ty) {
+                        sonic.y = ty - 16;
+                    }
+                    sonic.grounded = false;
+                    sonic.rolling = true;
                 } else {
                     // Ground & Platform Collision (supports Bridges, Ledges, and Moving Platforms)
                     let landed = false;
@@ -3466,17 +3478,25 @@
             }
 
             // --- MONITORS ---
-            const attacking = sonic.rolling || sonic.spindash || sonic.homingActive || (!sonic.grounded && sonic.vy > 0);
+            const isHomingStrike = sonic.homingActive || sonic.homingGrace > 0;
+            const attacking = sonic.rolling || sonic.spindash || isHomingStrike || (!sonic.grounded && sonic.vy > 0);
             for (const m of monitors) {
                 if (m.broken) continue;
-                const hitRange = sonic.homingActive ? 22 : 18;
-                if (Math.abs(sonic.x - m.x) < hitRange && Math.abs(sonic.y - (m.y - 12)) < hitRange + 2) {
+                const hitRange = isHomingStrike ? 24 : 18;
+                const midX = sonic.x - sonic.vx * 0.5;
+                const midY = sonic.y - sonic.vy * 0.5;
+                const hitCur = Math.abs(sonic.x - m.x) < hitRange && Math.abs(sonic.y - (m.y - 12)) < hitRange + 2;
+                const hitMid = isHomingStrike && Math.abs(midX - m.x) < hitRange && Math.abs(midY - (m.y - 12)) < hitRange + 2;
+                if (hitCur || hitMid) {
                     if (attacking) {
                         m.broken = true;
-                        if (sonic.homingActive) {
+                        if (isHomingStrike) {
                             sonic.homingActive = false;
                             sonic.homingTarget = null;
                             sonic.homingUsed = false; // Allow chaining Homing Attacks!
+                            sonic.homingGrace = 0;
+                            sonic.grounded = false;
+                            sonic.rolling = true;
                             sonic.vy = -5.6;
                             sonic.vx = sonic.facing * Math.min(4.8, Math.max(2.6, Math.abs(sonic.vx) * 0.42));
                             spawnParticles(m.x, m.y - 12, '#38BDF8', 8, 3.0);
@@ -3513,15 +3533,20 @@
                     if (b.y > b.baseY) { b.y = b.baseY; b.vy = 0; }
                 }
 
-                const badnikHitDist = sonic.homingActive ? 22 : 18;
-                if (Math.hypot(sonic.x - b.x, sonic.y - b.y) < badnikHitDist) {
+                const badnikHitDist = isHomingStrike ? 24 : 18;
+                const curDist = Math.hypot(sonic.x - b.x, sonic.y - b.y);
+                const midDist = isHomingStrike ? Math.hypot((sonic.x - sonic.vx * 0.5) - b.x, (sonic.y - sonic.vy * 0.5) - b.y) : 999;
+                if (Math.min(curDist, midDist) < badnikHitDist) {
                     if (attacking || sonic.inLoop) {
                         b.alive = false;
                         score += 100;
-                        if (sonic.homingActive) {
+                        if (isHomingStrike) {
                             sonic.homingActive = false;
                             sonic.homingTarget = null;
                             sonic.homingUsed = false; // Allow chaining Homing Attacks!
+                            sonic.homingGrace = 0;
+                            sonic.grounded = false;
+                            sonic.rolling = true;
                             sonic.vy = -5.8;
                             sonic.vx = sonic.facing * Math.min(4.8, Math.max(2.6, Math.abs(sonic.vx) * 0.42));
                             sonic.homingShockwave = { x: b.x, y: b.y, r: 5, life: 9, maxLife: 9 };
