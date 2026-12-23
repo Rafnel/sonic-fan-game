@@ -16,4 +16,4 @@ A browser-based 16-bit HTML5 platformer and 2D Chao Garden inspired by classic S
 - **Spin Dash:** Hold `Down` + tap `Jump`
 - **Pet Nearby Chao:** `P` (or `Q`) in the Chao Garden for instant petting with a floating heart
 - **Chao Care / Black Market / Warp:** `E` / `F` / `Enter` or click directly on any Chao, Egg, or stall
-- Touch controls are also included for mobile/touchscreen devices.
+- **Mobile Controls (Landscape & Portrait):** Full multi-touch Sonic-style sliding circular D-Pad, `JUMP`, one-tap `SPIN`/Roll (stage), contextual `♥ PET` & `★ CARE/SHOP/STAGE` buttons (Chao Garden), plus direct tap-to-interact on Chao, Eggs, Black Market, and menus.

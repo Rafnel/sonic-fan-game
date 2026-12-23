@@ -752,227 +752,935 @@
                 };
             }
         }
-        if (!nearestPrompt && Math.abs(gardenSonic.x - MARKET_X) < 36) {
-            nearestPrompt = { type: 'market', x: MARKET_X, y: GROUND_Y - 56, label: '[E] BLACK MARKET' };
-        } else if (!nearestPrompt && Math.abs(gardenSonic.x - WARP_X) < 32) {
-            nearestPrompt = { type: 'warp', x: WARP_X, y: GROUND_Y - 54, label: '[E] PLAY EMERALD HILL' };
+        if (!nearestPrompt && Math.abs(gardenSonic.x - MARKET_X) < 42) {
+            nearestPrompt = { type: 'market', x: MARKET_X, y: GROUND_Y - 76, label: '[E] BLACK MARKET' };
+        } else if (!nearestPrompt && Math.abs(gardenSonic.x - WARP_X) < 36) {
+            nearestPrompt = { type: 'warp', x: WARP_X, y: GROUND_Y - 70, label: '[E] PLAY EMERALD HILL' };
+        }
+    }
+
+    // =========================================================================
+    // 3B. PRE-BAKED 16-BIT PIXEL ART SCENERY FOR CHAO GARDEN (SA2B / GBA STYLE)
+    // =========================================================================
+    const bakedScenery = {};
+    const gardenButterflies = [
+        { x: 255, y: 122, col: '#FFE858', wing: '#FFF8B8', phase: 0.0, speed: 0.35, homeX: 280 },
+        { x: 385, y: 130, col: '#FF88C8', wing: '#FFD8EC', phase: 2.1, speed: 0.28, homeX: 390 },
+        { x: 525, y: 142, col: '#78E8FF', wing: '#D8F8FF', phase: 4.0, speed: 0.32, homeX: 540 },
+        { x: 675, y: 126, col: '#C8A0FF', wing: '#F0E4FF', phase: 1.3, speed: 0.30, homeX: 670 }
+    ];
+
+    function makeOff(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        return [c, g];
+    }
+
+    function pxDot(g, cx, cy, r, col) {
+        g.fillStyle = col;
+        const r2 = r * r;
+        const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r);
+        const y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy <= r2) g.fillRect(x, y, 1, 1);
+            }
+        }
+    }
+
+    function pxEllipse(g, cx, cy, rx, ry, col) {
+        g.fillStyle = col;
+        const x0 = Math.floor(cx - rx), x1 = Math.ceil(cx + rx);
+        const y0 = Math.floor(cy - ry), y1 = Math.ceil(cy + ry);
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+                const nx = (x - cx) / rx, ny = (y - cy) / ry;
+                if (nx * nx + ny * ny <= 1) g.fillRect(x, y, 1, 1);
+            }
+        }
+    }
+
+    function ensureGardenSceneryBaked() {
+        if (bakedScenery.ready) return;
+        bakedScenery.ready = true;
+
+        // 1. FLUFFY PIXEL-ART CUMULUS CLOUDS
+        {
+            const [c, g] = makeOff(66, 26);
+            pxEllipse(g, 33, 18, 28, 7, '#B8E0FA');
+            pxDot(g, 16, 15, 9, '#D8F2FF');
+            pxDot(g, 31, 11, 12, '#D8F2FF');
+            pxDot(g, 47, 14, 10, '#D8F2FF');
+            pxEllipse(g, 33, 16, 26, 6, '#FFFFFF');
+            pxDot(g, 17, 13, 8, '#FFFFFF');
+            pxDot(g, 31, 9, 10, '#FFFFFF');
+            pxDot(g, 46, 12, 8, '#FFFFFF');
+            // Crisp flat cloud base with soft blue shadow
+            g.fillStyle = '#B8E0FA';
+            g.fillRect(10, 21, 46, 2);
+            g.fillStyle = '#D8F2FF';
+            g.fillRect(8, 19, 50, 2);
+            bakedScenery.cloudBig = c;
+        }
+        {
+            const [c, g] = makeOff(44, 18);
+            pxEllipse(g, 22, 12, 18, 5, '#C0E4FA');
+            pxDot(g, 13, 10, 6, '#FFFFFF');
+            pxDot(g, 22, 7, 7, '#FFFFFF');
+            pxDot(g, 31, 10, 6, '#FFFFFF');
+            g.fillStyle = '#D8F2FF';
+            g.fillRect(7, 13, 30, 2);
+            bakedScenery.cloudSmall = c;
+        }
+
+        // 2. DISTANT SA2B MARBLE RUIN COLONNADE & CHAO PAVILION GAZEBO
+        {
+            const [c, g] = makeOff(64, 58);
+            // Stepped marble plinth
+            g.fillStyle = '#8FAAC8'; g.fillRect(4, 50, 56, 8);
+            g.fillStyle = '#C4D8EC'; g.fillRect(6, 48, 52, 4);
+            g.fillStyle = '#E8F2FC'; g.fillRect(8, 46, 48, 3);
+            // Three fluted columns (right one gracefully broken!)
+            const cols = [{ x: 10, h: 34 }, { x: 28, h: 34 }, { x: 46, h: 20 }];
+            for (const col of cols) {
+                const topY = 46 - col.h;
+                g.fillStyle = '#7894B4'; g.fillRect(col.x, topY, 9, col.h);
+                g.fillStyle = '#B4CCE4'; g.fillRect(col.x + 1, topY, 7, col.h);
+                g.fillStyle = '#E4F0FC'; g.fillRect(col.x + 2, topY, 2, col.h);
+                g.fillStyle = '#92AECB'; g.fillRect(col.x + 5, topY, 1, col.h);
+                g.fillStyle = '#FFFFFF'; g.fillRect(col.x + 1, topY, 1, col.h);
+                // Base & capital
+                g.fillStyle = '#DCEAF8'; g.fillRect(col.x - 1, 44, 11, 2);
+                if (col.h > 24) {
+                    g.fillStyle = '#EBF5FF'; g.fillRect(col.x - 2, topY - 2, 13, 3);
+                    g.fillStyle = '#98B2CE'; g.fillRect(col.x - 1, topY + 1, 11, 1);
+                }
+            }
+            // Carved architrave spanning left two columns
+            g.fillStyle = '#8AA4C2'; g.fillRect(6, 8, 38, 5);
+            g.fillStyle = '#DCEAF8'; g.fillRect(5, 6, 40, 4);
+            g.fillStyle = '#FFFFFF'; g.fillRect(5, 6, 40, 1);
+            // Draped emerald moss & ivy vines
+            g.fillStyle = '#2E8C4C';
+            g.fillRect(10, 10, 6, 4); g.fillRect(12, 14, 3, 6); g.fillRect(14, 20, 2, 5);
+            g.fillRect(34, 9, 7, 3); g.fillRect(36, 12, 3, 7);
+            g.fillRect(47, 25, 6, 3); g.fillRect(50, 28, 3, 5);
+            g.fillStyle = '#60C468';
+            g.fillRect(11, 10, 4, 2); g.fillRect(35, 9, 4, 2); g.fillRect(48, 25, 3, 2);
+            bakedScenery.marbleRuin = c;
+        }
+        {
+            // Distant SA2B Chao Kindergarten Gazebo Dome
+            const [c, g] = makeOff(52, 52);
+            // Soft white & gold dome
+            pxEllipse(g, 26, 20, 18, 12, '#A4C4E4');
+            pxEllipse(g, 25, 19, 16, 11, '#E4F2FF');
+            pxEllipse(g, 23, 17, 11, 7, '#FFFFFF');
+            // Golden finial spire (Chao ball style)
+            g.fillStyle = '#C89418'; g.fillRect(25, 4, 2, 6);
+            pxDot(g, 25.5, 4, 2.5, '#FCE020');
+            g.fillStyle = '#FFF8B0'; g.fillRect(25, 3, 1, 1);
+            // Roof rim
+            g.fillStyle = '#4888D0'; g.fillRect(6, 20, 40, 3);
+            g.fillStyle = '#88C0F8'; g.fillRect(7, 19, 38, 2);
+            // Columns
+            for (const x of [11, 21, 31, 39]) {
+                g.fillStyle = '#8BA8C6'; g.fillRect(x, 23, 3, 22);
+                g.fillStyle = '#E8F4FF'; g.fillRect(x, 23, 2, 22);
+            }
+            g.fillStyle = '#A0BCD8'; g.fillRect(6, 44, 40, 6);
+            g.fillStyle = '#DCECF8'; g.fillRect(8, 43, 36, 3);
+            bakedScenery.gazebo = c;
+        }
+
+        // 3. LUSH 16-BIT HAND-SHADED CHAO FRUIT TREES (2 VARIATIONS!)
+        const bakeTree = (fruitPalA, fruitPalB, lean) => {
+            const [c, g] = makeOff(80, 92);
+            // Curved gnarled trunk with flared roots & 4-tone bark shading
+            for (let y = 34; y < 90; y++) {
+                const t = (y - 34) / 56;
+                const sway = Math.round(Math.sin(t * 2.2) * 2.5 * lean);
+                const flare = y > 78 ? Math.floor((y - 78) * 0.85) : 0;
+                const halfW = Math.round(5 + t * 2.4) + flare;
+                const cx = 40 + sway;
+                g.fillStyle = '#3E1E0C'; g.fillRect(cx - halfW - 1, y, halfW * 2 + 2, 1);
+                g.fillStyle = '#6A3618'; g.fillRect(cx - halfW, y, halfW * 2, 1);
+                g.fillStyle = '#9C5628'; g.fillRect(cx - halfW + 1, y, Math.max(2, halfW * 2 - 4), 1);
+                g.fillStyle = '#C87C40'; g.fillRect(cx - halfW + 2, y, Math.max(2, Math.floor(halfW * 0.75)), 1);
+                // Vertical bark texture grain
+                if (y % 5 < 3) {
+                    g.fillStyle = '#522810';
+                    g.fillRect(cx + 1, y, 1, 1);
+                    g.fillRect(cx - 2, y + 1, 1, 1);
+                }
+            }
+            // Cute root notch & little knothole
+            g.fillStyle = '#2A1206';
+            g.fillRect(39 + lean, 66, 3, 4);
+            g.fillStyle = '#B86E34';
+            g.fillRect(38 + lean, 67, 1, 2);
+            // Branch forks into canopy
+            g.fillStyle = '#5A2C12';
+            for (let i = 0; i < 12; i++) {
+                g.fillRect(36 - i, 44 - Math.floor(i * 0.7), 5, 4);
+                g.fillRect(41 + i, 43 - Math.floor(i * 0.7), 5, 4);
+            }
+
+            // Lush multi-clustered emerald canopy (5-tone GBA/Genesis pixel foliage!)
+            const puffs = [
+                [40, 34, 24], [21, 41, 17], [59, 41, 17],
+                [28, 25, 16], [52, 25, 16], [40, 19, 16],
+                [14, 34, 11], [66, 34, 11], [31, 45, 13], [49, 45, 13]
+            ];
+            // Dark pixel outline silhouette
+            for (const [x, y, r] of puffs) pxDot(g, x, y, r + 1.4, '#0E3E22');
+            // Deep under-canopy shadow
+            for (const [x, y, r] of puffs) pxDot(g, x, y + 1, r, '#186432');
+            // Mid lush emerald
+            for (const [x, y, r] of puffs) pxDot(g, x, y - 1, r * 0.92, '#289844');
+            // Sunlit upper leaf clusters
+            const brightPuffs = [
+                [38, 17, 12], [26, 23, 11], [50, 23, 11],
+                [19, 34, 10], [40, 30, 13], [57, 34, 10],
+                [30, 39, 9], [49, 39, 9]
+            ];
+            for (const [x, y, r] of brightPuffs) pxDot(g, x, y, r, '#52CC54');
+            // Bright dappled leaf-tip highlights
+            const hiPuffs = [
+                [36, 13, 6], [24, 19, 5], [48, 19, 5],
+                [17, 30, 5], [38, 25, 6], [55, 30, 5]
+            ];
+            for (const [x, y, r] of hiPuffs) pxDot(g, x, y, r, '#88EC68');
+            // Individual crisp pixel leaf sparkles
+            g.fillStyle = '#C4FF98';
+            for (const [lx, ly] of [[34, 10], [39, 11], [23, 16], [47, 16], [15, 27], [37, 22], [54, 27], [28, 34]]) {
+                g.fillRect(lx, ly, 2, 1);
+                g.fillRect(lx + 1, ly + 1, 1, 1);
+            }
+            // Under-leaf shadow scallops for authentic pixel depth
+            g.fillStyle = '#124C28';
+            for (let sx = 12; sx <= 66; sx += 5) {
+                g.fillRect(sx, 48 + (sx % 3), 3, 2);
+            }
+
+            // Hand-pixeled SA2B Chao Fruits hanging from boughs!
+            const drawFruit = (fx, fy, pal) => {
+                // Stem & leaf
+                g.fillStyle = '#205818'; g.fillRect(fx + 2, fy - 2, 1, 3);
+                g.fillStyle = '#48D048'; g.fillRect(fx + 3, fy - 2, 3, 2);
+                g.fillStyle = '#A0F878'; g.fillRect(fx + 4, fy - 2, 1, 1);
+                // Teardrop/heart Chao Fruit body with outline & shine
+                g.fillStyle = pal.out;
+                g.fillRect(fx + 1, fy, 4, 1);
+                g.fillRect(fx, fy + 1, 6, 4);
+                g.fillRect(fx + 1, fy + 5, 4, 2);
+                g.fillRect(fx + 2, fy + 7, 2, 1);
+                g.fillStyle = pal.dark;
+                g.fillRect(fx + 1, fy + 1, 4, 4);
+                g.fillRect(fx + 2, fy + 5, 2, 2);
+                g.fillStyle = pal.mid;
+                g.fillRect(fx + 1, fy + 1, 3, 3);
+                g.fillRect(fx + 2, fy + 4, 2, 2);
+                g.fillStyle = pal.hi;
+                g.fillRect(fx + 1, fy + 1, 2, 2);
+                g.fillStyle = '#FFFFFF';
+                g.fillRect(fx + 1, fy + 1, 1, 1);
+            };
+            drawFruit(18, 42, fruitPalA);
+            drawFruit(53, 40, fruitPalB);
+            drawFruit(35, 34, fruitPalA);
+            return c;
+        };
+        bakedScenery.treeA = bakeTree(
+            { out: '#782808', dark: '#D85818', mid: '#FF8428', hi: '#FFC848' },
+            { out: '#784808', dark: '#D89810', mid: '#FCE020', hi: '#FFF898' },
+            1
+        );
+        bakedScenery.treeB = bakeTree(
+            { out: '#6C1844', dark: '#C83878', mid: '#FF68A8', hi: '#FFC4E0' },
+            { out: '#782808', dark: '#D85818', mid: '#FF8830', hi: '#FFD060' },
+            -1
+        );
+
+        // 4. CHARMING SA2B CHAO BLACK MARKET COTTAGE & STALL (98x78)
+        {
+            const [c, g] = makeOff(98, 78);
+            // Stone cobble foundation
+            g.fillStyle = '#384658'; g.fillRect(9, 70, 80, 8);
+            for (let sx = 10; sx < 88; sx += 10) {
+                g.fillStyle = '#70849C'; g.fillRect(sx, 71, 9, 6);
+                g.fillStyle = '#9EB4CC'; g.fillRect(sx + 1, 71, 7, 2);
+            }
+
+            // Wooden cottage walls with vertical plank shading
+            g.fillStyle = '#3A1E0E'; g.fillRect(12, 32, 74, 40);
+            for (let wx = 14; wx < 84; wx += 6) {
+                g.fillStyle = (wx % 12 === 0) ? '#8C4E24' : '#7C421C';
+                g.fillRect(wx, 33, 5, 38);
+                g.fillStyle = '#B06A34';
+                g.fillRect(wx, 33, 1, 38);
+            }
+            // Corner timber beams
+            g.fillStyle = '#542A12';
+            g.fillRect(12, 32, 5, 40); g.fillRect(81, 32, 5, 40);
+            g.fillStyle = '#A8622E';
+            g.fillRect(13, 33, 2, 38); g.fillRect(82, 33, 2, 38);
+
+            // Cozy illuminated interior shop window
+            g.fillStyle = '#1E1432'; g.fillRect(20, 38, 58, 22);
+            g.fillStyle = '#2D204C'; g.fillRect(21, 39, 56, 19);
+            // Warm upper lantern light spill inside stall
+            g.fillStyle = '#3C2A62'; g.fillRect(24, 40, 50, 12);
+            // Back wooden shelves
+            g.fillStyle = '#6A3818'; g.fillRect(21, 47, 56, 2);
+            g.fillStyle = '#985626'; g.fillRect(21, 46, 56, 1);
+            // Display items on shelf: spotted Chao eggs, bright fruits, star bottle!
+            // Left egg (blue spotted)
+            g.fillStyle = '#FFFFFF'; g.fillRect(24, 41, 4, 5); g.fillRect(25, 40, 2, 1);
+            g.fillStyle = '#48B8FF'; g.fillRect(25, 43, 2, 2);
+            // Pink egg
+            g.fillStyle = '#FFE4F0'; g.fillRect(30, 41, 4, 5); g.fillRect(31, 40, 2, 1);
+            g.fillStyle = '#FF5898'; g.fillRect(31, 43, 2, 2);
+            // Golden fruit & green melon on right shelf
+            g.fillStyle = '#FCE020'; g.fillRect(63, 42, 4, 4);
+            g.fillStyle = '#48D058'; g.fillRect(64, 41, 2, 1);
+            g.fillStyle = '#FF6838'; g.fillRect(69, 42, 4, 4);
+            g.fillStyle = '#48D058'; g.fillRect(70, 41, 2, 1);
+            // Tiny emerald potion bottle
+            g.fillStyle = '#58F8B8'; g.fillRect(74, 42, 2, 4);
+            g.fillStyle = '#FFFFFF'; g.fillRect(74, 41, 2, 1);
+
+            // Carved wooden shop counter ledge
+            g.fillStyle = '#3E1E0C'; g.fillRect(15, 57, 68, 7);
+            g.fillStyle = '#C87C38'; g.fillRect(16, 58, 66, 5);
+            g.fillStyle = '#F0AE60'; g.fillRect(16, 58, 66, 2);
+            // Front counter medallion (golden Ring plaque)
+            g.fillStyle = '#522A12'; g.fillRect(42, 64, 14, 7);
+            g.fillStyle = '#D89810'; g.fillRect(44, 65, 10, 5);
+            g.fillStyle = '#FCE020'; g.fillRect(45, 65, 8, 4);
+            g.fillStyle = '#522A12'; g.fillRect(47, 66, 4, 2);
+
+            // Scalloped red-and-cream striped fabric awning
+            for (let s = 0; s < 10; s++) {
+                const ax = 11 + s * 7.6;
+                const isRed = s % 2 === 0;
+                g.fillStyle = isRed ? '#C81834' : '#E8DEC8';
+                g.fillRect(Math.floor(ax), 29, 8, 9);
+                g.fillStyle = isRed ? '#F0304C' : '#FFF8EC';
+                g.fillRect(Math.floor(ax), 29, 8, 5);
+                // Rounded scalloped bottom tab
+                g.fillStyle = isRed ? '#981024' : '#C8BCA4';
+                g.fillRect(Math.floor(ax) + 1, 38, 6, 2);
+                g.fillRect(Math.floor(ax) + 2, 40, 4, 1);
+            }
+            // Awning top trim
+            g.fillStyle = '#542A12'; g.fillRect(9, 27, 80, 3);
+            g.fillStyle = '#FCE020'; g.fillRect(11, 28, 76, 1);
+
+            // Pitched 16-bit scalloped blue-slate gable roof
+            for (let row = 0; row < 20; row++) {
+                const half = 12 + row * 2;
+                const y = 8 + row;
+                g.fillStyle = '#1C2C5C';
+                g.fillRect(49 - half - 1, y, half * 2 + 2, 1);
+                const shCol = row % 4 === 0 ? '#6A94E0' : (row % 4 === 3 ? '#2B4288' : '#4264B4');
+                g.fillStyle = shCol;
+                g.fillRect(49 - half, y, half * 2, 1);
+                // Scallop shingle vertical lines
+                g.fillStyle = '#243874';
+                const off = (Math.floor(row / 4) % 2) * 3;
+                for (let sx = 49 - half + off; sx < 49 + half; sx += 6) {
+                    g.fillRect(sx, y, 1, 1);
+                }
+            }
+            // Golden gable trim & peak ornament
+            g.fillStyle = '#FCE020';
+            g.fillRect(36, 7, 26, 2);
+            g.fillStyle = '#FFF8A8';
+            g.fillRect(38, 6, 22, 1);
+            // Cute Chao-head wooden sign crest on the roof peak!
+            pxDot(g, 49, 17, 6.2, '#42200E');
+            pxDot(g, 49, 17, 5.2, '#FCE020');
+            pxDot(g, 49, 17, 4.0, '#FFF8B0');
+            // Tiny gold ring emblem inside crest
+            g.fillStyle = '#D88810'; g.fillRect(47, 15, 4, 4);
+            g.fillStyle = '#FFF8B0'; g.fillRect(48, 16, 2, 2);
+            // Floating Chao-ball finial on very top of roof!
+            pxDot(g, 49, 3, 2.5, '#D89810');
+            pxDot(g, 49, 3, 1.8, '#FCE020');
+            g.fillStyle = '#FFFFFF'; g.fillRect(48, 2, 1, 1);
+
+            // Potted flowers flanking the market entrance!
+            for (const px of [4, 86]) {
+                g.fillStyle = '#7A3818'; g.fillRect(px, 70, 8, 7);
+                g.fillStyle = '#C06430'; g.fillRect(px + 1, 71, 5, 5);
+                g.fillStyle = '#A04C20'; g.fillRect(px - 1, 69, 10, 2);
+                g.fillStyle = '#289840'; g.fillRect(px + 1, 65, 6, 4);
+                g.fillStyle = '#58D860'; g.fillRect(px + 2, 64, 4, 3);
+                g.fillStyle = px < 20 ? '#FF68A8' : '#FFE848';
+                g.fillRect(px + 1, 64, 2, 2); g.fillRect(px + 5, 65, 2, 2);
+                g.fillStyle = '#FFFFFF'; g.fillRect(px + 2, 64, 1, 1);
+            }
+
+            // Hanging lanterns on eaves
+            for (const lx of [14, 81]) {
+                g.fillStyle = '#2C1808'; g.fillRect(lx + 1, 39, 1, 3);
+                g.fillStyle = '#583010'; g.fillRect(lx, 42, 3, 5);
+                g.fillStyle = '#FFE868'; g.fillRect(lx + 1, 43, 1, 3);
+            }
+            bakedScenery.market = c;
+        }
+
+        // 5. ORNATE SA2B MARBLE WARP ARCHWAY (68x70)
+        {
+            const [c, g] = makeOff(68, 70);
+            // Stepped marble base pedestals
+            g.fillStyle = '#526882'; g.fillRect(4, 62, 18, 8); g.fillRect(46, 62, 18, 8);
+            g.fillStyle = '#A8C0D8'; g.fillRect(5, 63, 16, 6); g.fillRect(47, 63, 16, 6);
+            g.fillStyle = '#E8F2FC'; g.fillRect(6, 63, 14, 2); g.fillRect(48, 63, 14, 2);
+
+            // Fluted marble columns
+            for (const cx of [8, 49]) {
+                g.fillStyle = '#526882'; g.fillRect(cx, 24, 11, 39);
+                g.fillStyle = '#B8CEE4'; g.fillRect(cx + 1, 24, 9, 39);
+                g.fillStyle = '#EBF4FC'; g.fillRect(cx + 2, 24, 3, 39);
+                g.fillStyle = '#FFFFFF'; g.fillRect(cx + 2, 24, 1, 39);
+                g.fillStyle = '#849EB8'; g.fillRect(cx + 6, 24, 1, 39);
+                g.fillStyle = '#6C86A2'; g.fillRect(cx + 8, 24, 2, 39);
+                // Carved column capitals
+                g.fillStyle = '#526882'; g.fillRect(cx - 2, 21, 15, 4);
+                g.fillStyle = '#DCEAF8'; g.fillRect(cx - 1, 22, 13, 2);
+                g.fillStyle = '#FFFFFF'; g.fillRect(cx - 1, 22, 13, 1);
+            }
+
+            // Sculpted semicircular stone arch
+            for (let deg = 180; deg <= 360; deg += 1.5) {
+                const rad = (deg * Math.PI) / 180;
+                const ax = 34 + Math.cos(rad) * 21;
+                const ay = 26 + Math.sin(rad) * 18;
+                pxDot(g, ax, ay, 5.2, '#526882');
+            }
+            for (let deg = 180; deg <= 360; deg += 1.5) {
+                const rad = (deg * Math.PI) / 180;
+                const ax = 34 + Math.cos(rad) * 21;
+                const ay = 26 + Math.sin(rad) * 18;
+                pxDot(g, ax, ay, 4.1, '#C0D4E8');
+                pxDot(g, ax - 0.5, ay - 1, 2.5, '#EEF6FF');
+            }
+            // Keystone emerald crest at crown of arch
+            g.fillStyle = '#4A5E78'; g.fillRect(28, 3, 12, 11);
+            g.fillStyle = '#E8F4FF'; g.fillRect(29, 4, 10, 9);
+            g.fillStyle = '#FCE020'; g.fillRect(30, 5, 8, 7);
+            g.fillStyle = '#18C868'; g.fillRect(32, 6, 4, 5);
+            g.fillStyle = '#98FFC8'; g.fillRect(32, 6, 2, 2);
+
+            // Climbing emerald ivy vines on left pillar & arch
+            const vines = [
+                [9, 54], [11, 50], [10, 46], [12, 41], [11, 36], [13, 31],
+                [12, 26], [15, 20], [19, 15], [24, 11], [48, 22], [53, 28], [55, 34]
+            ];
+            for (const [vx, vy] of vines) {
+                g.fillStyle = '#186430'; g.fillRect(vx - 1, vy, 4, 3);
+                g.fillStyle = '#3CC050'; g.fillRect(vx, vy, 2, 2);
+                g.fillStyle = '#90F878'; g.fillRect(vx, vy, 1, 1);
+            }
+            bakedScenery.warpArch = c;
+        }
+
+        // 6. 16-BIT TEXTURED GARDEN GRASS & MOSAIC EARTH TILE (32x48)
+        {
+            const [c, g] = makeOff(32, 48);
+            // Warm mosaic garden earth base
+            g.fillStyle = '#7E4A22'; g.fillRect(0, 6, 32, 42);
+            // Soft checkered/cobble pixel pattern (inspired by Sonic Advance / Emerald Hill)
+            for (let ty = 10; ty < 48; ty += 8) {
+                for (let tx = 0; tx < 32; tx += 8) {
+                    const even = ((tx / 8) + (ty / 8)) % 2 === 0;
+                    g.fillStyle = even ? '#985E2E' : '#6C3D1A';
+                    g.fillRect(tx, ty, 8, 8);
+                    g.fillStyle = even ? '#B47640' : '#7E4A22';
+                    g.fillRect(tx + 1, ty + 1, 6, 2);
+                    g.fillStyle = '#542D12';
+                    g.fillRect(tx, ty + 7, 8, 1);
+                    g.fillRect(tx + 7, ty, 1, 8);
+                }
+            }
+            // Cast shadow under overhanging grass lip
+            g.fillStyle = '#44220C';
+            g.fillRect(0, 9, 32, 3);
+            // Jagged lush 4-tone overhanging grass blades
+            const bladeDepths = [10, 11, 9, 8, 10, 12, 11, 9, 8, 10, 11, 10, 9, 11, 12, 10];
+            for (let i = 0; i < 16; i++) {
+                const bx = i * 2;
+                const d = bladeDepths[i];
+                g.fillStyle = '#146228'; g.fillRect(bx, 0, 2, d);
+                g.fillStyle = '#289C3C'; g.fillRect(bx, 0, 2, d - 2);
+                g.fillStyle = '#50D454'; g.fillRect(bx, 0, 2, Math.max(3, d - 5));
+                g.fillStyle = '#9CF878'; g.fillRect(bx, 0, 2, 2);
+            }
+            // Tiny sunlit grass blades poking up
+            g.fillStyle = '#C8FFA0';
+            for (const gx of [3, 11, 19, 27]) g.fillRect(gx, 0, 2, 1);
+            bakedScenery.groundTile = c;
+        }
+
+        // 7. GARDEN BUSH, WHITE PICKET FENCE & FLOWER CLUSTERS
+        {
+            const [c, g] = makeOff(38, 20);
+            const bp = [[10, 13, 7], [19, 10, 9], [28, 13, 7], [15, 14, 6], [23, 14, 6]];
+            for (const [x, y, r] of bp) pxDot(g, x, y, r + 1, '#104422');
+            for (const [x, y, r] of bp) pxDot(g, x, y, r, '#22843C');
+            for (const [x, y, r] of [[10, 11, 5], [19, 8, 6], [27, 11, 5]]) pxDot(g, x, y, r, '#4EC854');
+            g.fillStyle = '#98F878';
+            g.fillRect(17, 4, 3, 2); g.fillRect(9, 8, 2, 1); g.fillRect(26, 8, 2, 1);
+            // Tiny pink berries/buds
+            g.fillStyle = '#FF78B0'; g.fillRect(13, 11, 2, 2); g.fillRect(23, 10, 2, 2);
+            g.fillStyle = '#FFFFFF'; g.fillRect(13, 11, 1, 1); g.fillRect(23, 10, 1, 1);
+            bakedScenery.bush = c;
+        }
+        {
+            const [c, g] = makeOff(32, 18);
+            // Horizontal rails
+            g.fillStyle = '#9BB4CC'; g.fillRect(0, 6, 32, 3); g.fillRect(0, 13, 32, 3);
+            g.fillStyle = '#E8F2FC'; g.fillRect(0, 6, 32, 2); g.fillRect(0, 13, 32, 2);
+            // Pointed white pickets
+            for (let px = 2; px < 32; px += 8) {
+                g.fillStyle = '#7E98B4'; g.fillRect(px, 3, 5, 15);
+                g.fillStyle = '#E4EFFA'; g.fillRect(px, 3, 4, 15);
+                g.fillStyle = '#FFFFFF'; g.fillRect(px + 1, 1, 2, 17);
+                g.fillStyle = '#FFFFFF'; g.fillRect(px, 3, 4, 2);
+            }
+            bakedScenery.fence = c;
+        }
+
+        // 8. UPGRADED PIXEL-ART GARDEN TOYS (DUCK, BOOMBOX, RETRO TV)
+        {
+            const [c, g] = makeOff(18, 16);
+            // Cute shaded Rubber Duck
+            pxEllipse(g, 8, 11, 6, 3.8, '#8C5808');
+            pxEllipse(g, 8, 11, 5, 3, '#F0B810');
+            pxEllipse(g, 7, 10, 4, 2.2, '#FCE020');
+            pxDot(g, 11, 6, 3.8, '#8C5808');
+            pxDot(g, 11, 6, 3.0, '#FCE020');
+            g.fillStyle = '#FFF8A0'; g.fillRect(9, 4, 2, 2);
+            // Wing & orange bill & glossy eye
+            g.fillStyle = '#D89810'; g.fillRect(5, 10, 4, 2);
+            g.fillStyle = '#FF6818'; g.fillRect(14, 6, 3, 2);
+            g.fillStyle = '#FFA048'; g.fillRect(14, 6, 2, 1);
+            g.fillStyle = '#101830'; g.fillRect(12, 5, 1, 1);
+            g.fillStyle = '#FFFFFF'; g.fillRect(12, 4, 1, 1);
+            bakedScenery.duck = c;
+        }
+        {
+            const [c, g] = makeOff(26, 20);
+            // Detailed 90s Retro Boombox
+            g.fillStyle = '#1E293B'; g.fillRect(5, 2, 16, 4);
+            g.fillStyle = '#94A3B8'; g.fillRect(6, 3, 14, 2);
+            g.fillStyle = '#0F172A'; g.fillRect(1, 5, 24, 14);
+            g.fillStyle = '#475569'; g.fillRect(2, 6, 22, 12);
+            g.fillStyle = '#64748B'; g.fillRect(2, 6, 22, 2);
+            // Left & right circular speaker cones
+            for (const sx of [6, 19]) {
+                pxDot(g, sx, 12, 3.8, '#0F172A');
+                pxDot(g, sx, 12, 2.6, '#334155');
+                pxDot(g, sx, 12, 1.2, '#94A3B8');
+            }
+            // Cassette deck + glowing EQ bars
+            g.fillStyle = '#0F172A'; g.fillRect(10, 9, 6, 7);
+            g.fillStyle = '#38BDF8'; g.fillRect(11, 10, 4, 2);
+            g.fillStyle = '#FCE020'; g.fillRect(11, 13, 1, 2);
+            g.fillStyle = '#4ADE80'; g.fillRect(13, 12, 1, 3);
+            g.fillStyle = '#FB7185'; g.fillRect(14, 14, 1, 1);
+            bakedScenery.radio = c;
+        }
+        {
+            const [c, g] = makeOff(28, 28);
+            // Retro wood-grain CRT TV with rabbit-ear antennas!
+            g.fillStyle = '#94A3B8';
+            g.fillRect(12, 6, 1, 2); g.fillRect(11, 4, 1, 2); g.fillRect(10, 2, 1, 2);
+            g.fillRect(15, 6, 1, 2); g.fillRect(16, 4, 1, 2); g.fillRect(17, 2, 1, 2);
+            g.fillStyle = '#E2E8F0'; g.fillRect(9, 1, 2, 2); g.fillRect(17, 1, 2, 2);
+            // Wooden cabinet
+            g.fillStyle = '#3E1E0C'; g.fillRect(2, 8, 24, 18);
+            g.fillStyle = '#8C4C22'; g.fillRect(3, 9, 22, 16);
+            g.fillStyle = '#B86E38'; g.fillRect(3, 9, 22, 2);
+            // Legs
+            g.fillStyle = '#2C1408'; g.fillRect(5, 26, 3, 2); g.fillRect(20, 26, 3, 2);
+            // CRT bevel & knobs
+            g.fillStyle = '#1E293B'; g.fillRect(5, 11, 15, 12);
+            g.fillStyle = '#FCE020'; g.fillRect(21, 12, 2, 2);
+            g.fillStyle = '#CBD5E1'; g.fillRect(21, 16, 2, 2);
+            g.fillStyle = '#334155'; g.fillRect(21, 20, 3, 2);
+            bakedScenery.tv = c;
         }
     }
 
     function drawGarden(ctx, sonicSprites) {
         ensureChaoSpritesBaked();
+        ensureGardenSceneryBaked();
         const VIEW_W = 400;
         const VIEW_H = 224;
 
-        // 1. Dreamy Pastel Chao Garden Sky (SA2B Neutral Garden vibe!)
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, 150);
-        skyGrad.addColorStop(0, '#48A8F8');
-        skyGrad.addColorStop(0.6, '#90DCFF');
-        skyGrad.addColorStop(1, '#E4F8FF');
+        // 1. DREAMY 16-BIT SA2B NEUTRAL CHAO GARDEN SKY
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 165);
+        skyGrad.addColorStop(0, '#2B8CF0');
+        skyGrad.addColorStop(0.38, '#5CC0FF');
+        skyGrad.addColorStop(0.75, '#A8E8FF');
+        skyGrad.addColorStop(1, '#ECFCFF');
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-        // Soft drifting clouds
-        const cloudShift = -(gardenCamX * 0.1 + gardenFrame * 0.08) % 260;
-        ctx.fillStyle = '#FFFFFF';
+        // Warm sun glow in upper right
+        ctx.fillStyle = 'rgba(255, 250, 205, 0.25)';
+        ctx.beginPath(); ctx.arc(340, 34, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 252, 225, 0.45)';
+        ctx.beginPath(); ctx.arc(340, 34, 18, 0, Math.PI * 2); ctx.fill();
+
+        // Fluffy pixel-art drifting clouds (2 parallax speeds!)
+        const cShiftFar = -(gardenCamX * 0.08 + gardenFrame * 0.06) % 240;
         for (let i = -1; i < 3; i++) {
-            const cx = cloudShift + i * 260;
-            ctx.fillRect(cx + 24, 24, 64, 9);
-            ctx.fillRect(cx + 36, 17, 40, 8);
-            ctx.fillRect(cx + 140, 40, 48, 7);
-            ctx.fillRect(cx + 150, 35, 28, 6);
+            const cx = Math.floor(cShiftFar + i * 240);
+            ctx.drawImage(bakedScenery.cloudSmall, cx + 125, 36);
+        }
+        const cShiftNear = -(gardenCamX * 0.14 + gardenFrame * 0.11) % 280;
+        for (let i = -1; i < 3; i++) {
+            const cx = Math.floor(cShiftNear + i * 280);
+            ctx.drawImage(bakedScenery.cloudBig, cx + 18, 16);
         }
 
-        // Distant Marble Ruins & Rolling Hills (SA2B Neutral Garden!)
-        const hillShift = -(gardenCamX * 0.25) % 240;
-        for (let i = -1; i < 4; i++) {
-            const hx = hillShift + i * 240;
-            ctx.fillStyle = '#58B878';
+        // Far misty lavender-azure mountain silhouettes
+        const mtShift = -(gardenCamX * 0.16) % 260;
+        for (let i = -1; i < 3; i++) {
+            const mx = Math.floor(mtShift + i * 260);
+            ctx.fillStyle = '#8CCAE8';
             ctx.beginPath();
-            ctx.arc(hx + 70, 170, 82, Math.PI, 0);
+            ctx.moveTo(mx, 165);
+            ctx.lineTo(mx + 62, 92);
+            ctx.lineTo(mx + 128, 142);
+            ctx.lineTo(mx + 190, 84);
+            ctx.lineTo(mx + 260, 165);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#70CC88';
+            // Sunlit mountain ridge highlight
+            ctx.fillStyle = '#B8E4F8';
             ctx.beginPath();
-            ctx.arc(hx + 185, 174, 72, Math.PI, 0);
+            ctx.moveTo(mx + 62, 92);
+            ctx.lineTo(mx + 82, 118);
+            ctx.lineTo(mx + 56, 128);
+            ctx.closePath();
             ctx.fill();
-            // Marble column ruin silhouette
-            ctx.fillStyle = '#D8E8F4';
-            ctx.fillRect(hx + 108, 108, 10, 46);
-            ctx.fillRect(hx + 126, 114, 10, 40);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(hx + 104, 104, 36, 5);
+            ctx.beginPath();
+            ctx.moveTo(mx + 190, 84);
+            ctx.lineTo(mx + 216, 118);
+            ctx.lineTo(mx + 184, 124);
+            ctx.closePath();
+            ctx.fill();
         }
 
-        // Distant Waterfall pouring into the pond area!
-        const wfScreenX = Math.floor(535 - gardenCamX * 0.65);
-        ctx.fillStyle = '#58C4FF';
-        ctx.fillRect(wfScreenX, 92, 22, 86);
-        ctx.fillStyle = '#B8F0FF';
-        const wfScroll = Math.floor(gardenFrame * 0.65) % 14;
-        for (let wy = 92 + wfScroll; wy < 176; wy += 14) {
-            ctx.fillRect(wfScreenX + 4, wy, 5, 6);
-            ctx.fillRect(wfScreenX + 13, (wy + 7) < 176 ? wy + 7 : 94, 4, 5);
+        // Mid-ground Lush Terraced Hills + SA2B Marble Ruins & Chao Gazebo!
+        const hillShift = -(gardenCamX * 0.28) % 260;
+        for (let i = -1; i < 3; i++) {
+            const hx = Math.floor(hillShift + i * 260);
+            // Back emerald hill
+            ctx.fillStyle = '#3DA262';
+            ctx.beginPath();
+            ctx.arc(hx + 68, 176, 78, Math.PI, 0);
+            ctx.fill();
+            // Sunlit crest rim
+            ctx.fillStyle = '#58BE72';
+            ctx.beginPath();
+            ctx.arc(hx + 68, 176, 74, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.fill();
+            // Marble Ruins perched on left hill
+            ctx.drawImage(bakedScenery.marbleRuin, hx + 38, 66);
+
+            // Second bright meadow hill + Chao Kindergarten Gazebo
+            ctx.fillStyle = '#4EB86C';
+            ctx.beginPath();
+            ctx.arc(hx + 196, 178, 68, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#72D880';
+            ctx.beginPath();
+            ctx.arc(hx + 196, 178, 64, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.fill();
+            ctx.drawImage(bakedScenery.gazebo, hx + 170, 72);
+        }
+
+        // Rolling near-background garden hedge line
+        const hedgeShift = -(gardenCamX * 0.45) % 90;
+        for (let i = -1; i < 6; i++) {
+            const bx = Math.floor(hedgeShift + i * 90);
+            ctx.fillStyle = '#267E44';
+            ctx.beginPath();
+            ctx.arc(bx + 20, 178, 22, Math.PI, 0);
+            ctx.arc(bx + 54, 178, 26, Math.PI, 0);
+            ctx.arc(bx + 80, 178, 18, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#38A254';
+            ctx.beginPath();
+            ctx.arc(bx + 20, 178, 18, Math.PI, 0);
+            ctx.arc(bx + 54, 178, 22, Math.PI, 0);
+            ctx.fill();
         }
 
         // --- WORLD SPACE OBJECTS ---
         ctx.save();
         ctx.translate(-Math.floor(gardenCamX), 0);
 
-        // 2. Emerald Warp Arch (left side: back to Emerald Hill Zone!)
-        ctx.fillStyle = '#D0D8E8';
-        ctx.fillRect(WARP_X - 20, GROUND_Y - 46, 8, 46);
-        ctx.fillRect(WARP_X + 12, GROUND_Y - 46, 8, 46);
-        ctx.fillRect(WARP_X - 24, GROUND_Y - 52, 48, 8);
-        ctx.fillStyle = '#2868F8';
-        ctx.fillRect(WARP_X - 12, GROUND_Y - 44, 24, 44);
-        ctx.fillStyle = gardenFrame % 24 < 12 ? '#78C0FF' : '#B8F0FF';
-        ctx.fillRect(WARP_X - 8, GROUND_Y - 40, 16, 36);
-        ctx.fillStyle = '#FCE020';
-        ctx.fillRect(WARP_X - 4, GROUND_Y - 50, 8, 4);
-
-        // 3. SA2B Black Market Stall!
-        ctx.fillStyle = '#884820';
-        ctx.fillRect(MARKET_X - 28, GROUND_Y - 40, 56, 40);
-        ctx.fillStyle = '#201834';
-        ctx.fillRect(MARKET_X - 24, GROUND_Y - 34, 48, 22);
-        // Striped Awning
-        for (let s = 0; s < 6; s++) {
-            ctx.fillStyle = s % 2 === 0 ? '#E01838' : '#FFFFFF';
-            ctx.fillRect(MARKET_X - 30 + s * 10, GROUND_Y - 46, 10, 10);
+        // 2. CLIFFSIDE MOSSY WATERFALL POURING INTO THE POND!
+        const wfX = 524;
+        // Rocky cliff backing behind waterfall
+        ctx.fillStyle = '#52687C';
+        ctx.fillRect(wfX - 18, 108, 56, 72);
+        ctx.fillStyle = '#708A9E';
+        ctx.fillRect(wfX - 14, 110, 48, 68);
+        // Mossy grass cap on waterfall cliff
+        ctx.fillStyle = '#289844';
+        ctx.fillRect(wfX - 20, 102, 60, 10);
+        ctx.fillStyle = '#68E064';
+        ctx.fillRect(wfX - 18, 102, 56, 4);
+        // Cascading crystal waterfall stream
+        ctx.fillStyle = '#38B8F8';
+        ctx.fillRect(wfX - 2, 106, 26, 74);
+        ctx.fillStyle = '#74D8FF';
+        ctx.fillRect(wfX + 2, 106, 18, 74);
+        ctx.fillStyle = '#D8F8FF';
+        const wfScroll = Math.floor(gardenFrame * 0.9) % 14;
+        for (let wy = 106 + wfScroll; wy < 176; wy += 14) {
+            ctx.fillRect(wfX + 3, wy, 4, 7);
+            ctx.fillRect(wfX + 10, ((wy + 5 - 106) % 70) + 106, 5, 6);
+            ctx.fillRect(wfX + 17, ((wy + 10 - 106) % 70) + 106, 3, 5);
         }
-        // Counter + glowing gold Ring icon
-        ctx.fillStyle = '#C87830';
-        ctx.fillRect(MARKET_X - 30, GROUND_Y - 14, 60, 5);
-        ctx.fillStyle = '#FCE020';
-        ctx.fillRect(MARKET_X - 4, GROUND_Y - 26, 8, 8);
-        ctx.fillStyle = '#201834';
-        ctx.fillRect(MARKET_X - 2, GROUND_Y - 24, 4, 4);
-
-        // 4. Lush Chao Fruit Trees across the meadow!
-        for (const tx of [285, 405, 675]) {
-            ctx.fillStyle = '#985020';
-            ctx.fillRect(tx - 5, GROUND_Y - 54, 10, 54);
-            ctx.fillStyle = '#C07030';
-            ctx.fillRect(tx - 3, GROUND_Y - 54, 3, 54);
-            // Fluffy emerald canopy
-            ctx.fillStyle = '#28A848';
-            ctx.beginPath();
-            ctx.arc(tx, GROUND_Y - 62, 22, 0, Math.PI * 2);
-            ctx.arc(tx - 16, GROUND_Y - 54, 14, 0, Math.PI * 2);
-            ctx.arc(tx + 16, GROUND_Y - 54, 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#58D868';
-            ctx.beginPath();
-            ctx.arc(tx - 5, GROUND_Y - 66, 12, 0, Math.PI * 2);
-            ctx.fill();
-            // Hanging glowing Chao Fruits!
-            ctx.fillStyle = '#FF7838';
-            ctx.fillRect(tx - 14, GROUND_Y - 48, 6, 6);
-            ctx.fillStyle = '#FFE048';
-            ctx.fillRect(tx + 8, GROUND_Y - 50, 6, 6);
-            ctx.fillStyle = '#38C848';
-            ctx.fillRect(tx - 12, GROUND_Y - 50, 2, 2);
-            ctx.fillRect(tx + 10, GROUND_Y - 52, 2, 2);
-        }
-
-        // 5. Lush Grass Ground + Crystal Swimming Pond!
-        // Grass left of pond & right of pond
-        ctx.fillStyle = '#784820';
-        ctx.fillRect(0, GROUND_Y + 6, GARDEN_W, VIEW_H - GROUND_Y);
-        ctx.fillStyle = '#30B848';
-        ctx.fillRect(0, GROUND_Y, POND_X1, 10);
-        ctx.fillRect(POND_X2, GROUND_Y, GARDEN_W - POND_X2, 10);
-        ctx.fillStyle = '#68E868';
-        ctx.fillRect(0, GROUND_Y, POND_X1, 3);
-        ctx.fillRect(POND_X2, GROUND_Y, GARDEN_W - POND_X2, 3);
-
-        // Little pastel wildflowers
-        for (let fx = 110; fx < GARDEN_W - 20; fx += 46) {
-            if (fx > POND_X1 - 12 && fx < POND_X2 + 12) continue;
-            ctx.fillStyle = fx % 92 === 0 ? '#FFE848' : '#FF88B8';
-            ctx.fillRect(fx, GROUND_Y - 3, 3, 3);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(fx + 1, GROUND_Y - 2, 1, 1);
-        }
-
-        // Crystal Swimming Pond basin
-        ctx.fillStyle = '#2098E8';
-        ctx.fillRect(POND_X1, GROUND_Y + 2, POND_X2 - POND_X1, 46);
-        ctx.fillStyle = '#58D0FF';
-        ctx.fillRect(POND_X1 + 2, GROUND_Y + 2, POND_X2 - POND_X1 - 4, 14);
-        // Animated surface sparkles
+        // White foam crest at top & churning mist splash at bottom
+        const mistPulse = Math.sin(gardenFrame * 0.2) * 2;
         ctx.fillStyle = '#FFFFFF';
-        const rip = (gardenFrame >> 2) % 20;
-        for (let rx = POND_X1 + 8 + rip; rx < POND_X2 - 14; rx += 26) {
-            ctx.fillRect(rx, GROUND_Y + 5, 10, 2);
+        ctx.fillRect(wfX - 2, 106, 26, 3);
+        ctx.beginPath();
+        ctx.arc(wfX + 2, GROUND_Y + 2, 6 + mistPulse * 0.4, 0, Math.PI * 2);
+        ctx.arc(wfX + 11, GROUND_Y + 1, 8 - mistPulse * 0.4, 0, Math.PI * 2);
+        ctx.arc(wfX + 20, GROUND_Y + 2, 6 + mistPulse * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. STORYBOOK GARDEN WHITE PICKET FENCE & SHRUBS
+        for (let fx = 216; fx < 430; fx += 32) {
+            ctx.drawImage(bakedScenery.fence, fx, GROUND_Y - 18);
+        }
+        ctx.drawImage(bakedScenery.bush, 224, GROUND_Y - 19);
+        ctx.drawImage(bakedScenery.bush, 344, GROUND_Y - 19);
+        ctx.drawImage(bakedScenery.bush, 636, GROUND_Y - 19);
+        ctx.drawImage(bakedScenery.bush, 718, GROUND_Y - 19);
+
+        // 4. LUSH 16-BIT CHAO FRUIT TREES!
+        ctx.drawImage(bakedScenery.treeA, 288 - 40, GROUND_Y - 88);
+        ctx.drawImage(bakedScenery.treeB, 404 - 40, GROUND_Y - 88);
+        ctx.drawImage(bakedScenery.treeA, 676 - 40, GROUND_Y - 88);
+
+        // 5. ORNATE MARBLE WARP ARCH (BACK TO EMERALD HILL ZONE!)
+        // Swirling animated portal inside archway
+        const portalGrad = ctx.createLinearGradient(WARP_X, GROUND_Y - 56, WARP_X, GROUND_Y);
+        portalGrad.addColorStop(0, '#1848C8');
+        portalGrad.addColorStop(0.5, '#38A0FF');
+        portalGrad.addColorStop(1, '#98E8FF');
+        ctx.fillStyle = portalGrad;
+        ctx.beginPath();
+        ctx.arc(WARP_X, GROUND_Y - 40, 17, Math.PI, 0);
+        ctx.lineTo(WARP_X + 17, GROUND_Y);
+        ctx.lineTo(WARP_X - 17, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+        // Swirling light ribbons & rising sparkles inside portal
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        const swirlY = (gardenFrame * 0.8) % 36;
+        ctx.fillRect(WARP_X - 11, GROUND_Y - 8 - swirlY, 22, 3);
+        ctx.fillRect(WARP_X - 8, GROUND_Y - 8 - ((swirlY + 18) % 36), 16, 2);
+        ctx.fillStyle = '#FFFFFF';
+        for (let m = 0; m < 4; m++) {
+            const mx = WARP_X - 9 + ((m * 7 + Math.floor(gardenFrame * 0.25)) % 18);
+            const my = GROUND_Y - 4 - ((gardenFrame + m * 13) % 44);
+            ctx.fillRect(mx, my, 2, 2);
+        }
+        ctx.drawImage(bakedScenery.warpArch, WARP_X - 34, GROUND_Y - 68);
+
+        // 6. CHARMING SA2B CHAO BLACK MARKET COTTAGE!
+        ctx.drawImage(bakedScenery.market, MARKET_X - 49, GROUND_Y - 76);
+        // Animated cute Chao Shopkeeper peeking & bobbing behind the counter!
+        {
+            const bob = (gardenFrame % 36 < 18) ? 0 : 1;
+            const skX = MARKET_X;
+            const skY = GROUND_Y - 21 + bob;
+            // Mini Chao head + red shopkeeper bow + smiling eyes
+            ctx.fillStyle = '#183868'; ctx.fillRect(skX - 5, skY - 6, 10, 8);
+            ctx.fillStyle = '#B8ECFF'; ctx.fillRect(skX - 4, skY - 5, 8, 6);
+            ctx.fillStyle = '#101830'; ctx.fillRect(skX - 2, skY - 3, 1, 2); ctx.fillRect(skX + 2, skY - 3, 1, 2);
+            ctx.fillStyle = '#FF90B0'; ctx.fillRect(skX - 3, skY - 1, 1, 1); ctx.fillRect(skX + 3, skY - 1, 1, 1);
+            // Tiny shopkeeper visor/hat & yellow floating Chao ball
+            ctx.fillStyle = '#E02038'; ctx.fillRect(skX - 4, skY - 7, 8, 2);
+            ctx.fillStyle = '#FCE020'; ctx.fillRect(skX - 1, skY - 10, 2, 2);
+            // Warm lantern glow pulse on eaves
+            const glowA = 0.22 + Math.sin(gardenFrame * 0.12) * 0.08;
+            ctx.fillStyle = `rgba(255, 232, 104, ${glowA.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(MARKET_X - 34, GROUND_Y - 32, 8, 0, Math.PI * 2);
+            ctx.arc(MARKET_X + 33, GROUND_Y - 32, 8, 0, Math.PI * 2);
+            ctx.fill();
         }
 
-        // 6. OWNED GARDEN TOYS!
+        // 7. LUSH 16-BIT MOSAIC MEADOW GROUND + CRYSTAL SWIMMING POND!
+        // Tile grass & mosaic soil across left & right banks
+        for (let gx = 0; gx < POND_X1; gx += 32) {
+            const w = Math.min(32, POND_X1 - gx);
+            ctx.drawImage(bakedScenery.groundTile, 0, 0, w, 48, gx, GROUND_Y, w, 48);
+        }
+        for (let gx = POND_X2; gx < GARDEN_W; gx += 32) {
+            const w = Math.min(32, GARDEN_W - gx);
+            ctx.drawImage(bakedScenery.groundTile, 0, 0, w, 48, gx, GROUND_Y, w, 48);
+        }
+
+        // Blooming pixel wildflowers & grass tufts along the meadow
+        const flowerSpots = [108, 214, 248, 326, 368, 434, 650, 696, 734];
+        for (let i = 0; i < flowerSpots.length; i++) {
+            const fx = flowerSpots[i];
+            const sway = (gardenFrame % 50 < 25) ? 0 : 1;
+            const petal = i % 3 === 0 ? '#FF78B4' : (i % 3 === 1 ? '#FFE848' : '#80D8FF');
+            // Stem & leaves
+            ctx.fillStyle = '#208834';
+            ctx.fillRect(fx, GROUND_Y - 5, 1, 5);
+            ctx.fillRect(fx - 2, GROUND_Y - 3, 2, 1);
+            ctx.fillRect(fx + 1, GROUND_Y - 2, 2, 1);
+            // Blossoms
+            ctx.fillStyle = petal;
+            ctx.fillRect(fx - 1 + sway, GROUND_Y - 7, 3, 3);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(fx + sway, GROUND_Y - 6, 1, 1);
+        }
+
+        // Crystal Swimming Pond basin with depth gradient & animated caustics
+        const pondGrad = ctx.createLinearGradient(0, GROUND_Y + 2, 0, VIEW_H);
+        pondGrad.addColorStop(0, '#6CE4FF');
+        pondGrad.addColorStop(0.22, '#34B4F2');
+        pondGrad.addColorStop(0.6, '#187CD0');
+        pondGrad.addColorStop(1, '#104E98');
+        ctx.fillStyle = pondGrad;
+        ctx.fillRect(POND_X1, GROUND_Y + 2, POND_X2 - POND_X1, VIEW_H - GROUND_Y);
+
+        // Sparkling top waterline & drifting water caustics
+        ctx.fillStyle = '#D8FAFF';
+        ctx.fillRect(POND_X1, GROUND_Y + 2, POND_X2 - POND_X1, 2);
+        const rip = (gardenFrame >> 2) % 24;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        for (let rx = POND_X1 + 6 + rip; rx < POND_X2 - 14; rx += 26) {
+            ctx.fillRect(rx, GROUND_Y + 6, 10, 2);
+            ctx.fillRect(rx - 5, GROUND_Y + 13, 7, 1);
+        }
+        ctx.fillStyle = 'rgba(136, 232, 255, 0.32)';
+        for (let rx = POND_X1 + 14 + ((24 - rip) % 24); rx < POND_X2 - 18; rx += 30) {
+            ctx.fillRect(rx, GROUND_Y + 22, 14, 2);
+            ctx.fillRect(rx + 4, GROUND_Y + 32, 10, 2);
+        }
+
+        // Floating pixel lily pads & pink lotus blossoms on the pond!
+        for (const lp of [{ x: 486, lotus: true }, { x: 598, lotus: false }]) {
+            const ly = GROUND_Y + 3 + Math.round(Math.sin(gardenFrame * 0.08 + lp.x) * 0.8);
+            ctx.fillStyle = '#14662C'; ctx.fillRect(lp.x - 8, ly + 1, 16, 4);
+            ctx.fillStyle = '#34B44C'; ctx.fillRect(lp.x - 7, ly, 14, 3);
+            ctx.fillStyle = '#78E870'; ctx.fillRect(lp.x - 5, ly, 7, 1);
+            // Notch in lily pad
+            ctx.fillStyle = '#34B4F2'; ctx.fillRect(lp.x + 3, ly + 1, 4, 1);
+            if (lp.lotus) {
+                ctx.fillStyle = '#FF68A8'; ctx.fillRect(lp.x - 3, ly - 3, 6, 3);
+                ctx.fillStyle = '#FFC8E4'; ctx.fillRect(lp.x - 2, ly - 4, 4, 2);
+                ctx.fillStyle = '#FCE020'; ctx.fillRect(lp.x - 1, ly - 2, 2, 1);
+            }
+        }
+
+        // Mossy shoreline stones & cattail reeds framing both pond banks!
+        for (const sx of [POND_X1 - 6, POND_X2 - 6]) {
+            ctx.fillStyle = '#4A5E74'; ctx.fillRect(sx, GROUND_Y - 2, 12, 8);
+            ctx.fillStyle = '#8AA0B8'; ctx.fillRect(sx + 1, GROUND_Y - 1, 10, 5);
+            ctx.fillStyle = '#C8DCEB'; ctx.fillRect(sx + 2, GROUND_Y - 1, 6, 2);
+            // Shoreline reeds
+            const rx = sx < 500 ? sx - 4 : sx + 12;
+            ctx.fillStyle = '#207C34';
+            ctx.fillRect(rx, GROUND_Y - 14, 2, 15);
+            ctx.fillRect(rx + 3, GROUND_Y - 10, 1, 11);
+            ctx.fillStyle = '#7C3E18';
+            ctx.fillRect(rx - 1, GROUND_Y - 16, 4, 5);
+        }
+
+        // 8. OWNED GARDEN TOYS (UPGRADED PIXEL SPRITES!)
         if (state.toys.includes('duck')) {
-            const dx = 550 + Math.sin(gardenFrame * 0.03) * 24;
-            const dy = POND_SURFACE_Y - 6 + Math.sin(gardenFrame * 0.1) * 1.2;
-            ctx.fillStyle = '#FCE020';
-            ctx.fillRect(dx - 5, dy, 10, 6);
-            ctx.fillRect(dx + 1, dy - 4, 6, 5);
-            ctx.fillStyle = '#FF7020';
-            ctx.fillRect(dx + 7, dy - 2, 3, 2);
-            ctx.fillStyle = '#101830';
-            ctx.fillRect(dx + 4, dy - 3, 1, 1);
+            const dx = Math.floor(550 + Math.sin(gardenFrame * 0.03) * 24);
+            const dy = Math.floor(POND_SURFACE_Y - 12 + Math.sin(gardenFrame * 0.1) * 1.2);
+            // Gentle water ripple ring around duck
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.fillRect(dx - 8, POND_SURFACE_Y + 1, 16, 1);
+            ctx.drawImage(bakedScenery.duck, dx - 9, dy);
         }
         if (state.toys.includes('radio')) {
             const rx = 656;
             const pulse = (gardenFrame % 16 < 8) ? 1 : 0;
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(rx - 10, GROUND_Y - 12 - pulse, 20, 12 + pulse);
-            ctx.fillStyle = '#94A3B8';
-            ctx.fillRect(rx - 7, GROUND_Y - 15 - pulse, 14, 3);
-            ctx.fillStyle = '#0F172A';
-            ctx.fillRect(rx - 8, GROUND_Y - 9, 5, 5);
-            ctx.fillRect(rx + 3, GROUND_Y - 9, 5, 5);
-            ctx.fillStyle = '#FCE020';
-            ctx.fillRect(rx - 2, GROUND_Y - 9, 4, 3);
+            ctx.drawImage(bakedScenery.radio, rx - 13, GROUND_Y - 19 - pulse);
         }
         if (state.toys.includes('tv')) {
             const tvx = 706;
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(tvx - 12, GROUND_Y - 18, 24, 18);
-            ctx.fillStyle = gardenFrame % 30 < 15 ? '#68D8FF' : '#FFE868';
-            ctx.fillRect(tvx - 9, GROUND_Y - 15, 15, 11);
-            ctx.fillStyle = '#FF5888';
-            ctx.fillRect(tvx - 5 + (gardenFrame % 6), GROUND_Y - 11, 4, 4);
-            // Antennas
-            ctx.strokeStyle = '#94A3B8';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(tvx, GROUND_Y - 18); ctx.lineTo(tvx - 6, GROUND_Y - 25);
-            ctx.moveTo(tvx, GROUND_Y - 18); ctx.lineTo(tvx + 6, GROUND_Y - 25);
-            ctx.stroke();
+            ctx.drawImage(bakedScenery.tv, tvx - 14, GROUND_Y - 27);
+            // Animated pixel mini-show glowing on CRT screen!
+            ctx.fillStyle = gardenFrame % 36 < 18 ? '#58D8FF' : '#90F0B8';
+            ctx.fillRect(tvx - 8, GROUND_Y - 15, 13, 10);
+            ctx.fillStyle = '#FCE020';
+            ctx.fillRect(tvx - 7, GROUND_Y - 8, 11, 3);
+            ctx.fillStyle = '#FF4888';
+            ctx.fillRect(tvx - 6 + Math.floor((gardenFrame * 0.25) % 8), GROUND_Y - 12, 3, 3);
         }
         if (state.toys.includes('ball')) {
             const bx = Math.floor(gardenBall.x);
             const by = Math.floor(gardenBall.y);
             ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(bx, by, 7, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#FF3858';
             ctx.beginPath();
             ctx.arc(bx, by, 7, (gardenFrame * 0.08) % (Math.PI * 2), (gardenFrame * 0.08 + 1.5) % (Math.PI * 2));
-            ctx.lineTo(bx, by);
-            ctx.fill();
+            ctx.lineTo(bx, by); ctx.fill();
             ctx.fillStyle = '#2878F8';
             ctx.beginPath();
             ctx.arc(bx, by, 7, (gardenFrame * 0.08 + 3.1) % (Math.PI * 2), (gardenFrame * 0.08 + 4.6) % (Math.PI * 2));
-            ctx.lineTo(bx, by);
-            ctx.fill();
+            ctx.lineTo(bx, by); ctx.fill();
+            ctx.fillStyle = '#FCE020';
+            ctx.beginPath();
+            ctx.arc(bx, by, 7, (gardenFrame * 0.08 + 4.6) % (Math.PI * 2), (gardenFrame * 0.08 + 5.7) % (Math.PI * 2));
+            ctx.lineTo(bx, by); ctx.fill();
             ctx.strokeStyle = '#183868';
             ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(bx, by, 7, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.stroke();
+            // Glossy shine dot
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(bx - 3, by - 4, 2, 2);
         }
 
-        // 7. RENDER ALL CHAO!
+        // Ambient fluttering pastel garden butterflies!
+        for (const bf of gardenButterflies) {
+            const bfx = Math.floor(bf.homeX + Math.sin(gardenFrame * 0.015 * bf.speed * 3 + bf.phase) * 42);
+            const bfy = Math.floor(bf.y + Math.sin(gardenFrame * 0.09 + bf.phase) * 7);
+            const flap = (gardenFrame + Math.floor(bf.phase * 10)) % 10 < 5;
+            ctx.fillStyle = bf.col;
+            if (flap) {
+                ctx.fillRect(bfx - 2, bfy - 1, 2, 2);
+                ctx.fillRect(bfx + 1, bfy - 1, 2, 2);
+                ctx.fillStyle = bf.wing;
+                ctx.fillRect(bfx - 1, bfy - 1, 1, 1);
+                ctx.fillRect(bfx + 1, bfy - 1, 1, 1);
+            } else {
+                ctx.fillRect(bfx - 1, bfy - 2, 3, 2);
+            }
+            ctx.fillStyle = '#201830';
+            ctx.fillRect(bfx, bfy, 1, 2);
+        }
+
+        // 9. RENDER ALL CHAO!
         for (const ent of gardenChao) {
             const c = ent.data;
             const palKey = getPaletteKey(c);
@@ -1237,24 +1945,35 @@
     function handleCanvasClick(canvasX, canvasY, onWarpToStage) {
         const worldX = canvasX + gardenCamX;
         const worldY = canvasY;
-        // Check Chao click first
+        // Check nearest Chao / Egg tap first (generous mobile-friendly hitbox)
+        let bestChao = null;
+        let bestDist = 30;
         for (const ent of gardenChao) {
-            if (Math.abs(worldX - ent.x) < 18 && Math.abs(worldY - (ent.y - 12)) < 22) {
-                if (ent.data.stage === 'egg') {
-                    interactChao(ent.id, 'hatch');
-                } else {
-                    openChaoModal(ent.id);
+            const dx = Math.abs(worldX - ent.x);
+            const dy = Math.abs(worldY - (ent.y - 12));
+            if (dx < 26 && dy < 28) {
+                const dist = Math.hypot(dx, dy);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestChao = ent;
                 }
-                return true;
             }
         }
-        // Check Black Market stall click
-        if (Math.abs(worldX - MARKET_X) < 34 && worldY > GROUND_Y - 52 && worldY < GROUND_Y + 6) {
+        if (bestChao) {
+            if (bestChao.data.stage === 'egg') {
+                interactChao(bestChao.id, 'hatch');
+            } else {
+                openChaoModal(bestChao.id);
+            }
+            return true;
+        }
+        // Check Black Market cottage tap
+        if (Math.abs(worldX - MARKET_X) < 48 && worldY > GROUND_Y - 78 && worldY < GROUND_Y + 10) {
             openMarketModal();
             return true;
         }
-        // Check Warp Arch click
-        if (Math.abs(worldX - WARP_X) < 28 && worldY > GROUND_Y - 54 && worldY < GROUND_Y + 6) {
+        // Check Marble Warp Arch tap
+        if (Math.abs(worldX - WARP_X) < 36 && worldY > GROUND_Y - 72 && worldY < GROUND_Y + 10) {
             if (onWarpToStage) onWarpToStage();
             return true;
         }
@@ -1396,14 +2115,19 @@
         body.innerHTML = `
             <div class="chao-header-row">
                 <div>
-                    <div class="chao-title-name">${c.name} <span class="align-pill align-${alignLabel.toLowerCase()}">${alignLabel}</span></div>
+                    <div class="chao-title-name"><span id="chaoDisplayName"></span> <span class="align-pill align-${alignLabel.toLowerCase()}">${alignLabel}</span></div>
                     <div class="chao-sub-meta">${c.variant.replace('_', ' ').toUpperCase()} • ${evoHint}</div>
                 </div>
                 <div class="chao-actions-top">
-                    <button class="retro-btn" id="btnPetChao">♥ PET</button>
-                    <button class="retro-btn" id="btnRenameChao">✎ NAME</button>
+                    <button class="retro-btn" id="btnPetChao" type="button">♥ PET</button>
+                    <button class="retro-btn" id="btnRenameChao" type="button">✎ NAME</button>
                 </div>
             </div>
+            <form id="chaoRenameRow" class="chao-rename-row hidden">
+                <input id="chaoRenameInput" class="retro-input" type="text" maxlength="14" autocomplete="off" placeholder="CHAO NAME (1-14)" />
+                <button class="retro-btn garden-btn" type="submit">SAVE</button>
+                <button class="retro-btn muted" id="btnCancelRename" type="button">✕</button>
+            </form>
             <div class="stat-list">
                 ${statBar('SWIM', c.swim, '#38BDF8')}
                 ${statBar('FLY', c.fly, '#C084FC')}
@@ -1416,29 +2140,45 @@
             <div class="chao-chip-row">
                 ${fruitItems.length === 0
                     ? '<span class="muted-note">No fruit in inventory — buy some at the Black Market!</span>'
-                    : fruitItems.map(f => `<button class="retro-btn mini-btn" data-feed="${f.id}">${f.name} (x${state.inventory[f.id]})</button>`).join('')
+                    : fruitItems.map(f => `<button class="retro-btn mini-btn" data-feed="${f.id}" type="button">${f.name} (x${state.inventory[f.id]})</button>`).join('')
                 }
             </div>
             <div class="chao-section-title">WEARABLE HATS</div>
             <div class="chao-chip-row">
-                <button class="retro-btn mini-btn ${!c.hat ? 'active-hat' : ''}" data-hat="">NONE</button>
-                ${hatItems.map(h => `<button class="retro-btn mini-btn ${c.hat === h.hatKey ? 'active-hat' : ''}" data-hat="${h.id}">${h.name}</button>`).join('')}
+                <button class="retro-btn mini-btn ${!c.hat ? 'active-hat' : ''}" data-hat="" type="button">NONE</button>
+                ${hatItems.map(h => `<button class="retro-btn mini-btn ${c.hat === h.hatKey ? 'active-hat' : ''}" data-hat="${h.id}" type="button">${h.name}</button>`).join('')}
             </div>
         `;
+        const nameEl = document.getElementById('chaoDisplayName');
+        if (nameEl) nameEl.textContent = c.name;
 
         document.getElementById('btnPetChao')?.addEventListener('click', async () => {
             await interactChao(c.id, 'pet');
             renderChaoModal();
         });
-        document.getElementById('btnRenameChao')?.addEventListener('click', async () => {
-            const nextName = prompt('Enter a new name for your Chao (1-14 chars):', c.name);
-            if (nextName && nextName.trim()) {
-                try {
-                    await interactChao(c.id, 'rename', { name: nextName.trim() });
-                    renderChaoModal();
-                } catch (err) {
-                    showToast(err.message);
-                }
+        const renameRow = document.getElementById('chaoRenameRow');
+        const renameInput = document.getElementById('chaoRenameInput');
+        document.getElementById('btnRenameChao')?.addEventListener('click', () => {
+            if (!renameRow || !renameInput) return;
+            renameRow.classList.toggle('hidden');
+            if (!renameRow.classList.contains('hidden')) {
+                renameInput.value = c.name;
+                renameInput.focus();
+                renameInput.select();
+            }
+        });
+        document.getElementById('btnCancelRename')?.addEventListener('click', () => {
+            renameRow?.classList.add('hidden');
+        });
+        renameRow?.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const nextName = renameInput ? renameInput.value.trim() : '';
+            if (!nextName) return;
+            try {
+                await interactChao(c.id, 'rename', { name: nextName });
+                renderChaoModal();
+            } catch (err) {
+                showToast(err.message);
             }
         });
         body.querySelectorAll('[data-feed]').forEach(btn => {
@@ -1468,6 +2208,12 @@
     function wireModalControls() {
         document.getElementById('btnCloseMarket')?.addEventListener('click', closeAllModals);
         document.getElementById('btnCloseChao')?.addEventListener('click', closeAllModals);
+        ['marketModal', 'chaoModal'].forEach(id => {
+            const backdrop = document.getElementById(id);
+            backdrop?.addEventListener('click', (e) => {
+                if (e.target === backdrop) closeAllModals();
+            });
+        });
         document.querySelectorAll('.shop-tab').forEach(btn => {
             btn.addEventListener('click', () => {
                 marketTab = btn.dataset.tab;
@@ -1489,6 +2235,7 @@
         petNearestChao,
         handleGardenAction,
         handleCanvasClick,
+        getNearestPrompt: () => nearestPrompt,
         openMarketModal,
         openChaoModal,
         closeAllModals,
