@@ -10,6 +10,7 @@ export async function POST(request) {
         const { user, setCookie } = await getOrCreateSession(request);
         const body = await request.json().catch(() => ({}));
         const requestedStageId = typeof body.stageId === 'string' ? body.stageId : 'ehz-1';
+        const character = body.character === 'tails' ? 'tails' : 'sonic';
         const stage = getStageById(requestedStageId);
         if (!stage) {
             return jsonResponse({ error: 'Unknown stage' }, 400, setCookie);
@@ -17,7 +18,7 @@ export async function POST(request) {
 
         const sql = getSql();
         const clearedRows = await sql`
-            SELECT stage_id FROM stage_progress
+            SELECT DISTINCT stage_id FROM stage_character_progress
             WHERE user_id = ${user.id} AND cleared = TRUE
         `;
         const clearedSet = new Set(clearedRows.map((r) => r.stage_id));
@@ -27,12 +28,12 @@ export async function POST(request) {
 
         const runId = `run_${crypto.randomBytes(10).toString('hex')}`;
         await sql`
-            INSERT INTO game_runs (id, user_id, stage_id)
-            VALUES (${runId}, ${user.id}, ${stage.id})
+            INSERT INTO game_runs (id, user_id, stage_id, character)
+            VALUES (${runId}, ${user.id}, ${stage.id}, ${character})
         `;
 
-        metric('game.run_started', 1, { outcome: 'success', stage_id: stage.id });
-        return jsonResponse({ runId, stageId: stage.id, rings: user.rings }, 200, setCookie);
+        metric('game.run_started', 1, { outcome: 'success', stage_id: stage.id, character });
+        return jsonResponse({ runId, stageId: stage.id, character, rings: user.rings }, 200, setCookie);
     } catch (err) {
         console.error('POST /api/run/start error:', err);
         metric('game.run_started', 1, { outcome: 'error' });

@@ -375,14 +375,14 @@
         }
     }
 
-    async function startRun(stageId = 'ehz-1') {
+    async function startRun(stageId = 'ehz-1', character = 'sonic') {
         state.activeRunId = null;
         state.lastBankedInRun = 0;
         if (state.offline) return null;
         try {
             const data = await apiFetch('/api/run/start', {
                 method: 'POST',
-                body: JSON.stringify({ stageId })
+                body: JSON.stringify({ stageId, character })
             });
             state.activeRunId = data.runId;
             return data.runId;

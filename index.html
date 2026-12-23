@@ -1017,6 +1017,108 @@
             .clear-summary-row { gap: 10px; }
             .zone-card { padding: 7px; gap: 5px; }
             .act-row { padding: 5px 6px; }
+            .char-pill { padding: 4px 8px; font-size: 6.5px; }
+            .char-pill img { width: 16px; height: 16px; }
+        }
+
+        /* Playable Character Selector (Sonic vs Tails) */
+        .char-picker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .char-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 2px solid #334155;
+            background: rgba(15, 23, 42, 0.9);
+            color: #94a3b8;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+        }
+        .char-pill:hover { filter: brightness(1.15); }
+        .char-pill img {
+            width: 20px;
+            height: 20px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .char-pill .char-perk {
+            font-size: 6px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+        }
+        .char-pill.active[data-char="sonic"] {
+            border-color: #38bdf8;
+            color: #fff;
+            background: linear-gradient(180deg, rgba(32, 64, 224, 0.55) 0%, rgba(15, 23, 42, 0.95) 100%);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+        }
+        .char-pill.active[data-char="tails"] {
+            border-color: #fbbf24;
+            color: #fff;
+            background: linear-gradient(180deg, rgba(217, 119, 6, 0.55) 0%, rgba(15, 23, 42, 0.95) 100%);
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+        }
+
+        /* Per-Character Stage Completion Badges & Silhouette Outlines */
+        .act-char-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 3px;
+        }
+        .char-rec-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 6px;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid #334155;
+            font-size: 6px;
+            color: #cbd5e1;
+        }
+        .char-rec-chip.cleared {
+            border-color: rgba(250, 204, 21, 0.55);
+            background: rgba(30, 41, 59, 0.95);
+        }
+        .char-rec-chip.unbeaten {
+            border-style: dashed;
+            border-color: rgba(148, 163, 184, 0.35);
+            color: #64748b;
+        }
+        .char-portrait {
+            width: 16px;
+            height: 16px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            flex-shrink: 0;
+        }
+        .char-portrait.silhouette {
+            filter: brightness(0) saturate(0) drop-shadow(0 0 1px rgba(148, 163, 184, 0.9)) opacity(0.5);
+        }
+        .char-rank-mini {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 4px;
+            border: 1.5px solid currentColor;
+            font-size: 8px;
+            font-weight: 700;
+            background: rgba(2, 6, 23, 0.9);
+            text-shadow: 1px 1px 0 #000;
         }
     </style>
 </head>
@@ -1049,8 +1151,20 @@
                     <span>CLEARED: <strong id="hubClearedCount">0</strong>/8</span>
                     <span>CHAO: <strong id="hubChaoCount">0</strong>/8</span>
                 </div>
+                <div class="char-picker" id="hubCharPicker" role="group" aria-label="Choose Character">
+                    <button class="char-pill active" data-char="sonic" type="button">
+                        <img class="js-portrait-sonic" alt="Sonic" />
+                        <span>SONIC</span>
+                        <span class="char-perk">CLASSIC</span>
+                    </button>
+                    <button class="char-pill" data-char="tails" type="button">
+                        <img class="js-portrait-tails" alt="Tails" />
+                        <span>TAILS</span>
+                        <span class="char-perk">FLY!</span>
+                    </button>
+                </div>
                 <div class="overlay-sub">
-                    Race through Emerald Hill, Iron Factory, Lava Cavern &amp; Blazing Jungle to earn S-Ranks and raise Chao!
+                    Pick Sonic or Tails (press Jump mid-air to fly!), race 4 Zones, earn F–S Ranks, and raise Chao!
                 </div>
                 <div class="hub-actions">
                     <button id="btnStartGame" class="play-big-btn" type="button">PLAY ACT 1</button>
@@ -1104,12 +1218,12 @@
                 <button class="touch-btn jump-btn" id="touchJump" type="button">JUMP</button>
             </div>
         </div>
-        <div class="touch-hint" id="touchHint">SLIDE D-PAD TO RUN &amp; ROLL • TAP CHAO TO CARE • ROTATE FOR FULLSCREEN</div>
+        <div class="touch-hint" id="touchHint">SLIDE D-PAD TO RUN &amp; ROLL • TAP JUMP IN AIR TO FLY AS TAILS • ROTATE FOR FULLSCREEN</div>
 
         <div class="controls-bar">
             <div><span class="key-chip">◀ ▶ / A D</span>RUN</div>
             <div><span class="key-chip">▼ / S</span>CROUCH &amp; ROLL</div>
-            <div><span class="key-chip">SPACE / Z / ▲</span>JUMP</div>
+            <div><span class="key-chip">SPACE / Z / ▲</span>JUMP &amp; TAILS FLY</div>
             <div><span class="key-chip">HOLD ▼ + JUMP</span>SPIN DASH</div>
             <div><span class="key-chip">P</span>PET CHAO</div>
             <div><span class="key-chip">E / CLICK</span>CARE &amp; SHOP</div>
@@ -1121,12 +1235,22 @@
         <div class="arcade-modal-box">
             <div class="modal-header">
                 <div class="modal-title">★ STAGE SELECT &amp; MISSION CATALOG ★</div>
-                <div style="display:flex;align-items:center;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div class="char-picker" id="catalogCharPicker" role="group" aria-label="Choose Character">
+                        <button class="char-pill active" data-char="sonic" type="button">
+                            <img class="js-portrait-sonic" alt="Sonic" />
+                            <span>SONIC</span>
+                        </button>
+                        <button class="char-pill" data-char="tails" type="button">
+                            <img class="js-portrait-tails" alt="Tails" />
+                            <span>TAILS</span>
+                        </button>
+                    </div>
                     <span class="bank-badge">CLEARED <span id="catalogClearedCount">0</span>/8</span>
                     <button id="btnCloseStages" class="retro-btn restart-btn" type="button">CLOSE</button>
                 </div>
             </div>
-            <div class="muted-note">Clear each Act to unlock the next! Replay any cleared Act to beat your Best Time, Ending Rings, and F–S Rank.</div>
+            <div class="muted-note">Beat Acts with Sonic and/or Tails! Outlined portraits show characters you haven't cleared that Act with yet.</div>
             <div id="stageCatalogGrid" class="stage-catalog-grid"></div>
         </div>
     </div>
@@ -1164,6 +1288,7 @@
 
     <div id="gameToast" class="game-toast"></div>
 
+    <script src="/tails.js"></script>
     <script src="/music.js"></script>
     <script src="/stages.js"></script>
     <script src="/chao-garden.js"></script>
@@ -1515,6 +1640,15 @@
                 }
             }
             SPRITES.dirtPattern = ctx.createPattern(tileCanvas, 'repeat');
+
+            if (window.TailsSprites) {
+                SPRITES.tails = window.TailsSprites.bakeAll();
+            }
+            try {
+                if (SPRITES.sonicLifeIcon) PORTRAITS.sonic = SPRITES.sonicLifeIcon.toDataURL();
+                if (SPRITES.tails?.lifeIcon) PORTRAITS.tails = SPRITES.tails.lifeIcon.toDataURL();
+            } catch (e) {}
+            if (typeof syncCharacterUI === 'function') syncCharacterUI();
         }
 
         // =========================================================================
@@ -1751,6 +1885,13 @@
                     this.playTone(n.f, 'square', n.d, 0.11, null, n.t);
                     this.playTone(n.f * 0.5, 'triangle', n.d, 0.10, null, n.t);
                 });
+            }
+
+            sfxTailFly(tired = false) {
+                if (!this.sfxEnabled) return;
+                // Classic Genesis twin-tail helicopter whir (slower & softer when tired)
+                this.playTone(tired ? 115 : 165, 'triangle', tired ? 0.09 : 0.06, tired ? 0.045 : 0.065, tired ? 82 : 120);
+                this.playNoise(tired ? 0.045 : 0.032, tired ? 0.018 : 0.028, tired ? 1100 : 1800, false);
             }
 
             startMusic(stageId = 'ehz-1') {
@@ -2263,13 +2404,23 @@
         let respawnY = 148;
         let titleCardTimer = 0;
 
+        const MAX_FLIGHT_FRAMES = 270; // ~4.5 seconds of active Tails flight at 60Hz
+        let selectedCharacter = 'sonic';
+        try {
+            const savedChar = localStorage.getItem('s2da_character');
+            if (savedChar === 'tails' || savedChar === 'sonic') selectedCharacter = savedChar;
+        } catch (e) {}
+        const PORTRAITS = { sonic: '', tails: '' };
+
         const sonic = {
             x: 90, y: 148, vx: 0, vy: 0,
             facing: 1, grounded: false, rolling: false, crouching: false, skidding: false,
             spindash: false, spindashCharge: 0, springing: false,
+            flying: false, flightTimer: 0, flightTired: false, flightHoldTimer: 0, flightSfxTimer: 0,
             angle: 0, animFrame: 0, idleTimer: 0,
             invulnTimer: 0, hurtTimer: 0, shield: false, dead: false,
-            inLoop: false, loopAngle: 0, loopProgress: 0, loopSpeed: 0, loopDir: 1, loopCooldown: 0
+            inLoop: false, activeLoop: null, loopAngle: 0, loopProgress: 0, loopSpeed: 0, loopDir: 1, loopCooldown: 0,
+            standingPlatform: null
         };
 
         const PHYS = {
@@ -2312,6 +2463,11 @@
             sonic.spindash = false;
             sonic.spindashCharge = 0;
             sonic.springing = false;
+            sonic.flying = false;
+            sonic.flightTimer = 0;
+            sonic.flightTired = false;
+            sonic.flightHoldTimer = 0;
+            sonic.flightSfxTimer = 0;
             sonic.angle = 0;
             sonic.invulnTimer = 90;
             sonic.hurtTimer = 0;
@@ -2377,6 +2533,35 @@
             }
         }
 
+        function syncCharacterUI() {
+            document.querySelectorAll('.char-pill').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.char === selectedCharacter);
+            });
+            document.querySelectorAll('.js-portrait-sonic').forEach((img) => {
+                if (PORTRAITS.sonic) img.src = PORTRAITS.sonic;
+            });
+            document.querySelectorAll('.js-portrait-tails').forEach((img) => {
+                if (PORTRAITS.tails) img.src = PORTRAITS.tails;
+            });
+            updateHubStageButton();
+        }
+
+        function setCharacter(ch) {
+            selectedCharacter = ch === 'tails' ? 'tails' : 'sonic';
+            try { localStorage.setItem('s2da_character', selectedCharacter); } catch (e) {}
+            syncCharacterUI();
+            if (stageSelectModal && !stageSelectModal.classList.contains('hidden')) {
+                renderStageCatalog();
+            }
+        }
+
+        document.querySelectorAll('.char-pill').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                setCharacter(btn.dataset.char);
+            });
+        });
+
         function renderStageCatalog() {
             if (!stageCatalogGrid) return;
             const SE = window.StageEngine;
@@ -2404,6 +2589,7 @@
                     const rec = stageProgressMap[sid];
                     const unlocked = SE.isUnlocked(sid, stageProgressMap);
                     const isFrontier = sid === unlockedFrontierId && !rec?.cleared;
+                    const byChar = rec?.byCharacter || { sonic: null, tails: null };
 
                     const row = document.createElement('div');
                     row.className = `act-row${unlocked ? '' : ' locked'}${isFrontier ? ' frontier' : ''}`;
@@ -2411,27 +2597,47 @@
                     const meta = document.createElement('div');
                     meta.className = 'act-meta';
                     const badgeTxt = isFrontier ? `<span class="new-rec-chip">NEXT</span>` : '';
-                    const statsHtml = rec?.cleared
-                        ? `<span>TIME: <strong>${SE.formatTimeMs(rec.bestTimeMs)}</strong></span><span>BEST RINGS: <strong>● ${rec.bestRings}</strong></span>`
-                        : (unlocked ? `<span>PAR: <strong>${st.parTimeSec}s</strong> • <strong>${st.parRings} RINGS</strong></span>` : `<span>🔒 CLEAR PREVIOUS ACT</span>`);
-                    meta.innerHTML = `<div class="act-name">ACT ${st.act}${badgeTxt}</div><div class="act-stats">${statsHtml}</div>`;
+
+                    let bodyHtml = '';
+                    if (!unlocked) {
+                        bodyHtml = `<div class="act-stats"><span>🔒 CLEAR PREVIOUS ACT</span></div>`;
+                    } else {
+                        const renderCharChip = (chKey, label) => {
+                            const cRec = byChar[chKey];
+                            const src = PORTRAITS[chKey] || '';
+                            if (cRec && cRec.cleared) {
+                                const rCol = SE.RANK_COLORS[cRec.bestRank] || '#94a3b8';
+                                return (
+                                    `<div class="char-rec-chip cleared" title="${label}: Rank ${cRec.bestRank} | Time ${SE.formatTimeMs(cRec.bestTimeMs)} | Rings ${cRec.bestRings} | Score ${cRec.bestScore}">` +
+                                        (src ? `<img class="char-portrait" src="${src}" alt="${label}" />` : `<span>${label}</span>`) +
+                                        `<span class="char-rank-mini" style="color:${rCol};">${cRec.bestRank}</span>` +
+                                        `<span>${SE.formatTimeMs(cRec.bestTimeMs)} • ●${cRec.bestRings} • ${cRec.bestScore}</span>` +
+                                    `</div>`
+                                );
+                            }
+                            return (
+                                `<div class="char-rec-chip unbeaten" title="Not yet cleared with ${label}">` +
+                                    (src ? `<img class="char-portrait silhouette" src="${src}" alt="${label} silhouette" />` : `<span>${label}</span>`) +
+                                    `<span>—</span>` +
+                                `</div>`
+                            );
+                        };
+                        const parLine = !rec?.cleared
+                            ? `<div class="act-stats"><span>PAR: <strong>${st.parTimeSec}s</strong> • <strong>${st.parRings} RINGS</strong></span></div>`
+                            : '';
+                        bodyHtml = parLine + `<div class="act-char-badges">${renderCharChip('sonic', 'SONIC')}${renderCharChip('tails', 'TAILS')}</div>`;
+                    }
+
+                    meta.innerHTML = `<div class="act-name">ACT ${st.act}${badgeTxt}</div>${bodyHtml}`;
 
                     const right = document.createElement('div');
                     right.className = 'act-right';
 
-                    if (rec?.cleared) {
-                        const rCol = SE.RANK_COLORS[rec.bestRank] || '#94a3b8';
-                        const rBadge = document.createElement('div');
-                        rBadge.className = 'rank-badge';
-                        rBadge.style.color = rCol;
-                        rBadge.textContent = rec.bestRank || 'C';
-                        right.appendChild(rBadge);
-                    }
-
                     const playBtn = document.createElement('button');
                     playBtn.type = 'button';
-                    playBtn.className = `retro-btn mini-btn${rec?.cleared ? '' : (unlocked ? ' garden-btn' : ' muted')}`;
-                    playBtn.textContent = rec?.cleared ? 'REPLAY' : (unlocked ? 'PLAY' : 'LOCKED');
+                    const curCleared = Boolean(byChar[selectedCharacter]?.cleared);
+                    playBtn.className = `retro-btn mini-btn${curCleared ? '' : (unlocked ? ' garden-btn' : ' muted')}`;
+                    playBtn.textContent = curCleared ? 'REPLAY' : (unlocked ? 'PLAY' : 'LOCKED');
                     playBtn.disabled = !unlocked;
                     if (unlocked) {
                         playBtn.addEventListener('click', () => {
@@ -2559,7 +2765,7 @@
 
                 gameState = 'playing';
                 updateNavVisibility();
-                if (window.ChaoGarden) ChaoGarden.startRun(currentStageId);
+                if (window.ChaoGarden) ChaoGarden.startRun(currentStageId, selectedCharacter);
 
                 // Focus canvas so keyboard controls work immediately without another click
                 try {
@@ -2860,9 +3066,15 @@
                         }
                     }
                 } else {
-                    // Air Control
+                    // Air Control (+ Authentic Sonic 2/3 Tails Helicopter Flight!)
                     sonic.angle *= 0.85;
                     if (sonic.vy >= 0 || sonic.hurtTimer > 0) sonic.springing = false;
+                    if (sonic.hurtTimer > 0) {
+                        sonic.flying = false;
+                        sonic.flightTired = false;
+                        sonic.flightTimer = 0;
+                    }
+
                     if (sonic.hurtTimer === 0) {
                         if (keys.left) {
                             sonic.facing = -1;
@@ -2871,9 +3083,53 @@
                             sonic.facing = 1;
                             sonic.vx = Math.min(PHYS.TOP_SPEED, sonic.vx + PHYS.AIR_ACCEL);
                         }
-                        if (!keys.jump && !sonic.springing && sonic.vy < -3.6) sonic.vy = -3.6;
+
+                        // Tails Flight Trigger: press Jump in mid-air to spin twin tails & fly!
+                        if (selectedCharacter === 'tails' && !sonic.flying && !sonic.flightTired && keys.jumpPressed) {
+                            sonic.flying = true;
+                            sonic.rolling = false;
+                            sonic.springing = false;
+                            sonic.flightTimer = MAX_FLIGHT_FRAMES;
+                            sonic.flightHoldTimer = 0;
+                            sonic.flightSfxTimer = 0;
+                            sonic.vy = Math.min(sonic.vy, -2.0);
+                            audio.sfxTailFly(false);
+                        }
                     }
-                    sonic.vy = Math.min(9.5, sonic.vy + PHYS.GRAVITY);
+
+                    if (sonic.flying) {
+                        if (sonic.flightTimer > 0) {
+                            sonic.flightTimer--;
+                            // Tap Jump (or hold Jump for rhythmic climb flaps) to ascend!
+                            if (keys.jumpPressed) {
+                                sonic.vy = Math.max(-3.1, Math.min(sonic.vy, 0) - 2.2);
+                                sonic.flightHoldTimer = 10;
+                            } else if (keys.jump) {
+                                sonic.flightHoldTimer--;
+                                if (sonic.flightHoldTimer <= 0) {
+                                    sonic.vy = Math.max(-2.6, sonic.vy - 1.6);
+                                    sonic.flightHoldTimer = 11;
+                                }
+                            }
+                            sonic.vy = Math.min(1.4, sonic.vy + 0.085);
+                        } else {
+                            // Out of stamina — Tails is tired and floats gently back down!
+                            sonic.flightTired = true;
+                            sonic.vy = Math.min(1.45, sonic.vy + 0.065);
+                        }
+
+                        sonic.flightSfxTimer++;
+                        const sfxInterval = sonic.flightTired ? 15 : 8;
+                        if (sonic.flightSfxTimer >= sfxInterval) {
+                            sonic.flightSfxTimer = 0;
+                            audio.sfxTailFly(sonic.flightTired);
+                        }
+                    } else {
+                        if (sonic.hurtTimer === 0 && !keys.jump && !sonic.springing && sonic.vy < -3.6) {
+                            sonic.vy = -3.6;
+                        }
+                        sonic.vy = Math.min(9.5, sonic.vy + PHYS.GRAVITY);
+                    }
                 }
 
                 sonic.vx = Math.max(-PHYS.MAX_SPEED, Math.min(PHYS.MAX_SPEED, sonic.vx));
@@ -2937,6 +3193,9 @@
                                 sonic.vy = 0;
                                 sonic.grounded = true;
                                 sonic.springing = false;
+                                sonic.flying = false;
+                                sonic.flightTired = false;
+                                sonic.flightTimer = 0;
                                 sonic.standingPlatform = p;
                                 if (wasAirborne && !keys.down) sonic.rolling = false;
                                 landed = true;
@@ -2952,6 +3211,9 @@
                             sonic.vy = 0;
                             sonic.grounded = true;
                             sonic.springing = false;
+                            sonic.flying = false;
+                            sonic.flightTired = false;
+                            sonic.flightTimer = 0;
                             if ((wasAirborne && !keys.down) || Math.abs(sonic.vx) < 0.45) sonic.rolling = false;
                             landed = true;
                         } else if (sonic.grounded && ty < 9000 && Math.abs((sonic.y + 16) - ty) <= 18) {
@@ -3149,7 +3411,8 @@
                     const rankChip = res?.isNewBestRank ? `<span class="new-rec-chip">NEW!</span>` : '';
 
                     if (clearTitle) {
-                        clearTitle.innerHTML = `${clearedStage.zone} ZONE<br>ACT ${clearedStage.act} CLEAR!`;
+                        const heroName = selectedCharacter === 'tails' ? 'TAILS' : 'SONIC';
+                        clearTitle.innerHTML = `${heroName} GOT THROUGH<br>${clearedStage.zone} ACT ${clearedStage.act}!`;
                     }
                     if (clearRankBadge) {
                         clearRankBadge.textContent = finalRank;
@@ -3355,38 +3618,63 @@
 
             const sx = Math.floor(sonic.x - cameraX);
             const sy = Math.floor(sonic.y);
+            const isTails = selectedCharacter === 'tails' && Boolean(SPRITES.tails);
+            const T = SPRITES.tails;
 
             ctx.save();
             ctx.translate(sx, sy);
-            ctx.rotate(sonic.angle);
+            ctx.rotate(sonic.flying ? 0 : sonic.angle);
             ctx.scale(sonic.facing, 1);
 
             const speed = Math.abs(sonic.vx);
 
             if (sonic.hurtTimer > 0 || sonic.dead) {
-                const hurtSpr = SPRITES.sonicHurt[Math.floor(frameCount / 5) % SPRITES.sonicHurt.length];
-                ctx.drawImage(hurtSpr, -20, -24);
+                const arr = isTails ? T.hurt : SPRITES.sonicHurt;
+                ctx.drawImage(arr[Math.floor(frameCount / 5) % arr.length], -20, -24);
+            } else if (isTails && sonic.flying) {
+                // Authentic Sega Genesis Sonic 2/3 Tails Helicopter Flight & Tired Float!
+                const flyArr = sonic.flightTired ? T.flyTired : T.fly;
+                const flyRate = sonic.flightTired ? 6 : 2;
+                ctx.drawImage(flyArr[Math.floor(frameCount / flyRate) % flyArr.length], -20, -24);
             } else if (sonic.spindash) {
-                // Iconic Sonic 2 Spin Dash + animated Genesis speed-dust plume
-                const sdFrame = Math.floor(frameCount / 2) % SPRITES.sonicSpindash.length;
+                const sdArr = isTails ? T.spindash : SPRITES.sonicSpindash;
+                const sdFrame = Math.floor(frameCount / 2) % sdArr.length;
                 const dustPhase = frameCount % 6;
                 const boost = Math.min(6, sonic.spindashCharge);
-                // Multi-puff white/cyan exhaust cloud whipping behind Sonic
                 ctx.fillStyle = '#C0CCE4';
                 ctx.fillRect(-26 - dustPhase, 8, 12 + boost, 7);
                 ctx.fillRect(-30 - (dustPhase % 3) * 2, 11, 10 + boost, 5);
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(-24 - dustPhase, 6, 10 + boost, 6);
                 ctx.fillRect(-28 - (dustPhase % 4), 10, 9 + boost, 4);
-                ctx.fillStyle = dustPhase < 3 ? '#78C0FF' : '#FFFFFF';
+                ctx.fillStyle = dustPhase < 3 ? (isTails ? '#FFC048' : '#78C0FF') : '#FFFFFF';
                 ctx.fillRect(-21 - dustPhase, 13, 8, 2);
-                ctx.drawImage(SPRITES.sonicSpindash[sdFrame], -19, -12);
+                ctx.drawImage(sdArr[sdFrame], -19, -12);
             } else if (sonic.rolling) {
-                // Shimmering 4-frame circular Sega Genesis Spin Ball (26x26, flush at y=+16)
+                const ballArr = isTails ? T.ball : SPRITES.sonicBall;
                 const airSpeed = Math.max(speed, Math.abs(sonic.vy));
                 const ballSpeed = Math.max(1, Math.min(3, Math.floor(4 - airSpeed * 0.35)));
-                const ballSpr = SPRITES.sonicBall[Math.floor(frameCount / ballSpeed) % SPRITES.sonicBall.length];
-                ctx.drawImage(ballSpr, -13, -10);
+                ctx.drawImage(ballArr[Math.floor(frameCount / ballSpeed) % ballArr.length], -13, -10);
+            } else if (isTails) {
+                let spr = T.idle;
+                if (signpost.triggered && sonic.grounded && speed < 1.2) {
+                    spr = T.victory[Math.floor(frameCount / 12) % T.victory.length];
+                } else if (sonic.springing && !sonic.grounded) {
+                    spr = T.spring[Math.floor(frameCount / 6) % T.spring.length];
+                } else if (sonic.crouching) {
+                    spr = T.crouch;
+                } else if (sonic.skidding) {
+                    spr = T.skid[Math.floor(frameCount / 4) % T.skid.length];
+                } else if (speed > 4.4 || sonic.inLoop) {
+                    spr = T.sprint[Math.floor(sonic.animFrame) % T.sprint.length];
+                } else if (speed > 0.2 || !sonic.grounded) {
+                    spr = T.walk[Math.floor(sonic.animFrame) % T.walk.length];
+                } else if (sonic.idleTimer > 150) {
+                    spr = T.wait[Math.floor(frameCount / 16) % T.wait.length];
+                } else if (sonic.idleTimer > 30 && (frameCount % 180) < 7) {
+                    spr = T.idleBlink;
+                }
+                ctx.drawImage(spr, -20, -24);
             } else {
                 let spr = SPRITES.sonicIdle;
                 if (signpost.triggered && sonic.grounded && speed < 1.2) {
@@ -3418,6 +3706,20 @@
             }
 
             ctx.restore();
+
+            // Crisp Flight Stamina Meter above Tails while flying
+            if (isTails && sonic.flying && !sonic.dead) {
+                const ratio = Math.max(0, sonic.flightTimer / MAX_FLIGHT_FRAMES);
+                const bw = 24;
+                const bx = sx - bw / 2;
+                const by = sy - 30;
+                ctx.fillStyle = 'rgba(0,0,0,0.72)';
+                ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
+                if (ratio > 0) {
+                    ctx.fillStyle = ratio > 0.35 ? '#FACC15' : '#EF4444';
+                    ctx.fillRect(bx, by, Math.ceil(bw * ratio), 3);
+                }
+            }
         }
 
         // =========================================================================
@@ -3448,9 +3750,10 @@
             drawShadowText('RINGS', 12, 34, ringColor);
             drawShadowText(String(rings), 64, 34, '#FFFFFF');
 
-            // Bottom-Left Crisp 16x16 Sonic Life Badge
-            ctx.drawImage(SPRITES.sonicLifeIcon, 8, VIEW_H - 23);
-            drawShadowText('SONIC', 28, VIEW_H - 22, '#F8E000');
+            // Bottom-Left Crisp 16x16 Character Life Badge (SONIC or TAILS!)
+            const isTails = selectedCharacter === 'tails' && Boolean(SPRITES.tails?.lifeIcon);
+            ctx.drawImage(isTails ? SPRITES.tails.lifeIcon : SPRITES.sonicLifeIcon, 8, VIEW_H - 23);
+            drawShadowText(isTails ? 'TAILS' : 'SONIC', 28, VIEW_H - 22, isTails ? '#FFC048' : '#F8E000');
             drawShadowText(`x ${lives}`, 28, VIEW_H - 12, '#FFFFFF');
 
             // Top-Right Stage Badge

@@ -36,7 +36,7 @@ export async function POST(request) {
 
         const sql = getSql();
         const runRows = await sql`
-            SELECT id, user_id, stage_id, started_at, banked_rings, completed
+            SELECT id, user_id, stage_id, character, started_at, banked_rings, completed
             FROM game_runs
             WHERE id = ${runId} AND user_id = ${user.id}
             LIMIT 1
@@ -47,11 +47,12 @@ export async function POST(request) {
 
         const run = runRows[0];
         const stageId = run.stage_id || 'ehz-1';
+        const character = run.character === 'tails' ? 'tails' : 'sonic';
         const stage = getStageById(stageId);
         const maxRings = stage ? stage.maxRings : MAX_RINGS_PER_RUN;
 
         if (run.completed) {
-            return jsonResponse({ user, credited: 0, stageId });
+            return jsonResponse({ user, credited: 0, stageId, character });
         }
 
         const elapsedSec = Math.max(0, (Date.now() - new Date(run.started_at).getTime()) / 1000);
@@ -59,7 +60,6 @@ export async function POST(request) {
             return jsonResponse({ error: 'Stage completed too quickly' }, 400);
         }
 
-        // Server-side anti-cheat: clamp rings, score, and time against elapsed wall clock
         const timeAllowedMax = Math.floor(elapsedSec * 18) + 20;
         const safeRings = Math.max(0, Math.min(Math.floor(rawRings), maxRings, timeAllowedMax));
         const safeScore = Math.max(0, Math.min(250000, Math.floor(Number.isFinite(rawScore) ? rawScore : 0)));
@@ -68,7 +68,6 @@ export async function POST(request) {
         const minServerTimeMs = Math.max(5000, Math.round((elapsedSec - 3) * 1000));
         const safeTimeMs = Math.max(clientTimeMs, minServerTimeMs);
 
-        // Atomically mark run completed once so duplicate requests cannot double-credit
         const updatedRun = await sql`
             UPDATE game_runs
             SET banked_rings = ${safeRings},
@@ -80,7 +79,7 @@ export async function POST(request) {
 
         if (updatedRun.length === 0) {
             const fresh = await sql`SELECT id, player_tag, rings, total_rings_earned, best_score, runs_completed FROM users WHERE id = ${user.id} LIMIT 1`;
-            return jsonResponse({ user: fresh[0], credited: 0, stageId });
+            return jsonResponse({ user: fresh[0], credited: 0, stageId, character });
         }
 
         const { rank, points } = computeStageRank(stageId, {
@@ -90,11 +89,11 @@ export async function POST(request) {
             deaths: safeDeaths
         });
 
-        // Read previous best for this stage to compute new-record flags & best rank
+        // Per-character record lookup & upsert
         const prevRows = await sql`
             SELECT best_time_ms, best_rings, best_score, best_rank
-            FROM stage_progress
-            WHERE user_id = ${user.id} AND stage_id = ${stageId}
+            FROM stage_character_progress
+            WHERE user_id = ${user.id} AND stage_id = ${stageId} AND character = ${character}
             LIMIT 1
         `;
         const prev = prevRows[0] || null;
@@ -107,24 +106,42 @@ export async function POST(request) {
         const isNewBestRings = !prev || safeRings > Number(prev.best_rings);
         const isNewBestRank = !prev || (RANK_ORDER[rank] || 0) > (RANK_ORDER[prev.best_rank] || 0);
 
-        await sql`
-            INSERT INTO stage_progress (
-                user_id, stage_id, cleared, best_time_ms, best_rings, best_score, best_rank, clears_count, updated_at
-            )
-            VALUES (
-                ${user.id}, ${stageId}, TRUE, ${nextBestTimeMs}, ${nextBestRings}, ${nextBestScore}, ${nextBestRank}, 1, NOW()
-            )
-            ON CONFLICT (user_id, stage_id) DO UPDATE SET
-                cleared = TRUE,
-                best_time_ms = LEAST(stage_progress.best_time_ms, EXCLUDED.best_time_ms),
-                best_rings = GREATEST(stage_progress.best_rings, EXCLUDED.best_rings),
-                best_score = GREATEST(stage_progress.best_score, EXCLUDED.best_score),
-                best_rank = ${nextBestRank},
-                clears_count = stage_progress.clears_count + 1,
-                updated_at = NOW()
-        `;
+        await Promise.all([
+            sql`
+                INSERT INTO stage_character_progress (
+                    user_id, stage_id, character, cleared, best_time_ms, best_rings, best_score, best_rank, clears_count, updated_at
+                )
+                VALUES (
+                    ${user.id}, ${stageId}, ${character}, TRUE, ${nextBestTimeMs}, ${nextBestRings}, ${nextBestScore}, ${nextBestRank}, 1, NOW()
+                )
+                ON CONFLICT (user_id, stage_id, character) DO UPDATE SET
+                    cleared = TRUE,
+                    best_time_ms = LEAST(stage_character_progress.best_time_ms, EXCLUDED.best_time_ms),
+                    best_rings = GREATEST(stage_character_progress.best_rings, EXCLUDED.best_rings),
+                    best_score = GREATEST(stage_character_progress.best_score, EXCLUDED.best_score),
+                    best_rank = ${nextBestRank},
+                    clears_count = stage_character_progress.clears_count + 1,
+                    updated_at = NOW()
+            `,
+            sql`
+                INSERT INTO stage_progress (
+                    user_id, stage_id, cleared, best_time_ms, best_rings, best_score, best_rank, clears_count, updated_at
+                )
+                VALUES (
+                    ${user.id}, ${stageId}, TRUE, ${nextBestTimeMs}, ${nextBestRings}, ${nextBestScore}, ${nextBestRank}, 1, NOW()
+                )
+                ON CONFLICT (user_id, stage_id) DO UPDATE SET
+                    cleared = TRUE,
+                    best_time_ms = LEAST(stage_progress.best_time_ms, EXCLUDED.best_time_ms),
+                    best_rings = GREATEST(stage_progress.best_rings, EXCLUDED.best_rings),
+                    best_score = GREATEST(stage_progress.best_score, EXCLUDED.best_score),
+                    best_rank = ${nextBestRank},
+                    clears_count = stage_progress.clears_count + 1,
+                    updated_at = NOW()
+            `
+        ]);
 
-        const [updatedUsers, allProgressRows] = await Promise.all([
+        const [updatedUsers, allCharRows] = await Promise.all([
             sql`
                 UPDATE users
                 SET rings = rings + ${safeRings},
@@ -136,17 +153,30 @@ export async function POST(request) {
                 RETURNING id, player_tag, rings, total_rings_earned, best_score, runs_completed
             `,
             sql`
-                SELECT stage_id, cleared, best_time_ms, best_rings, best_score, best_rank, clears_count
-                FROM stage_progress
+                SELECT stage_id, character, cleared, best_time_ms, best_rings, best_score, best_rank, clears_count
+                FROM stage_character_progress
                 WHERE user_id = ${user.id}
             `
         ]);
 
         const stageProgress = {};
         const clearedSet = new Set();
-        for (const row of allProgressRows) {
-            stageProgress[row.stage_id] = {
-                stageId: row.stage_id,
+        for (const row of allCharRows) {
+            const sid = row.stage_id;
+            const ch = row.character === 'tails' ? 'tails' : 'sonic';
+            if (!stageProgress[sid]) {
+                stageProgress[sid] = {
+                    stageId: sid,
+                    cleared: false,
+                    bestTimeMs: Number(row.best_time_ms),
+                    bestRings: Number(row.best_rings),
+                    bestScore: Number(row.best_score),
+                    bestRank: row.best_rank || 'F',
+                    byCharacter: { sonic: null, tails: null }
+                };
+            }
+            const entry = {
+                character: ch,
                 cleared: Boolean(row.cleared),
                 bestTimeMs: Number(row.best_time_ms),
                 bestRings: Number(row.best_rings),
@@ -154,14 +184,22 @@ export async function POST(request) {
                 bestRank: row.best_rank || 'F',
                 clearsCount: Number(row.clears_count || 1)
             };
-            if (row.cleared) clearedSet.add(row.stage_id);
+            stageProgress[sid].byCharacter[ch] = entry;
+            if (entry.cleared) {
+                stageProgress[sid].cleared = true;
+                clearedSet.add(sid);
+            }
+            stageProgress[sid].bestTimeMs = Math.min(stageProgress[sid].bestTimeMs, entry.bestTimeMs);
+            stageProgress[sid].bestRings = Math.max(stageProgress[sid].bestRings, entry.bestRings);
+            stageProgress[sid].bestScore = Math.max(stageProgress[sid].bestScore, entry.bestScore);
         }
 
-        metric('game.rings_banked', safeRings, { outcome: 'success', completed: 'true', stage_id: stageId, rank });
+        metric('game.rings_banked', safeRings, { outcome: 'success', completed: 'true', stage_id: stageId, character, rank });
         return jsonResponse({
             user: updatedUsers[0],
             credited: safeRings,
             stageId,
+            character,
             rank,
             points,
             timeMs: safeTimeMs,
