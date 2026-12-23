@@ -1164,6 +1164,7 @@
 
     <div id="gameToast" class="game-toast"></div>
 
+    <script src="/music.js"></script>
     <script src="/stages.js"></script>
     <script src="/chao-garden.js"></script>
     <script>
@@ -1752,164 +1753,25 @@
                 });
             }
 
-            startMusic() {
+            startMusic(stageId = 'ehz-1') {
                 try {
                     this.init();
-                    if (this.isPlayingMusic) return;
+                    if (!this.ctx || !this.musicEnabled) return;
+                    this.stopMusic();
                     this.isPlayingMusic = true;
                     this.step = 0;
 
-                    const N = {
-                        G2: 98.00, A2: 110.00, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, Fs3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
-                        C4: 261.63, D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
-                        C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77
-                    };
+                    const track = window.SonicMusic ? window.SonicMusic.getTrack(stageId) : null;
+                    if (!track) return;
 
-                    // 4-Bar Intro (64 steps)
-                    const introLead = [
-                        N.D5,0,N.B4,0, N.G4,0,N.A4,N.B4, N.C5,0,N.B4,0, N.A4,0,N.G4,0,
-                        N.D5,0,N.B4,0, N.G4,0,N.B4,N.D5, N.E5,0,N.D5,0, N.A4,0,0,0,
-                        N.D5,0,N.B4,0, N.G4,0,N.A4,N.B4, N.C5,0,N.E5,0, N.D5,0,N.B4,0,
-                        N.A4,N.B4,N.C5,N.D5, N.E5,0,N.Fs5,0, N.G5,0,0,0, N.D5,0,0,0
-                    ];
-                    const introBass = [
-                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.G3, N.C3,0,N.C3,0, N.D3,0,N.D3,0,
-                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.B2, N.C3,0,N.D3,0, N.D3,N.A2,N.B2,N.C3,
-                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.G3, N.C3,0,N.C3,0, N.B2,0,N.G2,0,
-                        N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.G3,0, N.D3,0,N.Fs3,0
-                    ];
-
-                    // 8-Bar Section A: Bouncy Syncopated Emerald Hill Main Theme (128 steps)
-                    const secALead = [
-                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.G5,0, N.D5,0,0,0,
-                        N.C5,0,N.D5,N.E5, 0,N.C5,N.A4,0, N.B4,0,N.D5,0, N.G4,0,0,0,
-                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.A5,0, N.G5,0,N.Fs5,0,
-                        N.E5,0,N.D5,N.C5, 0,N.B4,N.A4,0, N.D5,0,0,0, 0,0,N.B4,N.D5,
-
-                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.G5,0, N.A5,0,0,0,
-                        N.G5,0,N.Fs5,N.E5, 0,N.D5,N.C5,0, N.B4,0,N.D5,0, N.G4,0,0,0,
-                        N.C5,0,N.E5,0, N.G5,0,N.E5,0, N.D5,0,N.B4,0, N.G4,0,N.B4,0,
-                        N.A4,0,N.B4,N.C5, N.D5,0,N.Fs5,0, N.G5,0,0,0, 0,0,0,0
-                    ];
-                    const secABass = [
-                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.C3,0, N.G2,0,N.D3,0,
-                        N.C3,0,N.G2,N.C3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
-                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.A2,0, N.B2,0,N.D3,0,
-                        N.C3,0,N.C3,0, N.A2,0,N.A2,0, N.D3,0,N.A2,N.D3, N.Fs3,0,N.D3,0,
-
-                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.C3,0, N.D3,0,N.Fs3,0,
-                        N.E3,0,N.B2,N.E3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.B2,0,
-                        N.C3,0,N.C3,0, N.E3,0,N.C3,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
-                        N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.G3,0, N.D3,0,N.B2,0
-                    ];
-
-                    // 8-Bar Section B: Soaring Joyful Chorus (128 steps)
-                    const secBLead = [
-                        N.E5,0,0,N.G5, 0,N.E5,N.D5,0, N.C5,0,0,N.E5, 0,N.D5,N.C5,0,
-                        N.D5,0,0,N.G5, 0,N.Fs5,N.D5,0, N.B4,0,0,0, 0,0,N.B4,N.D5,
-                        N.C5,0,0,N.E5, 0,N.G5,N.A5,0, N.G5,0,0,N.E5, 0,N.D5,N.C5,0,
-                        N.D5,0,N.E5,0, N.Fs5,0,N.A5,0, N.D5,0,0,0, 0,0,N.D5,N.Fs5,
-
-                        N.G5,0,0,N.B5, 0,N.A5,N.G5,0, N.E5,0,0,N.G5, 0,N.E5,N.D5,0,
-                        N.C5,0,0,N.E5, 0,N.G5,N.E5,0, N.D5,0,0,0, 0,0,N.B4,N.D5,
-                        N.E5,0,N.G5,0, N.A5,0,N.G5,0, N.Fs5,0,N.D5,0, N.B4,0,N.G4,0,
-                        N.A4,0,N.D5,0, N.Fs5,0,N.A5,0, N.G5,0,0,0, 0,0,0,0
-                    ];
-                    const secBBass = [
-                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.C3,0,N.G2,N.C3, 0,N.C3,N.A2,0,
-                        N.G2,0,N.D3,N.G2, 0,N.G2,N.B2,0, N.G2,0,N.D3,0, N.B2,0,N.G2,0,
-                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.A2,0,N.E3,N.A2, 0,N.A2,N.C3,0,
-                        N.D3,0,N.A2,N.D3, 0,N.D3,N.Fs3,0, N.D3,0,N.A2,0, N.D3,N.C3,N.B2,N.A2,
-
-                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.E3,0,N.B2,N.E3, 0,N.E3,N.B2,0,
-                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.G2,0,N.D3,0, N.B2,0,N.G2,0,
-                        N.C3,0,N.C3,0, N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.E3,0,
-                        N.A2,0,N.A2,0, N.D3,0,N.Fs3,0, N.G2,0,N.G3,0, N.D3,0,N.Fs3,0
-                    ];
-
-                    // 8-Bar Bridge: Funky Synth-Solo Breakdown & Slap-Bass Fills (128 steps)
-                    const bridgeLead = [
-                        N.E5,0,N.G5,0, N.E5,N.D5,N.B4,0, N.A4,0,N.B4,N.D5, 0,N.E5,0,0,
-                        N.G5,0,N.A5,0, N.G5,N.E5,N.D5,0, N.B4,0,0,0, 0,0,N.D5,N.E5,
-                        N.Fs5,0,N.E5,0, N.D5,0,N.B4,0, N.C5,0,N.D5,0, N.E5,0,N.G5,0,
-                        N.A5,0,N.G5,N.Fs5, N.E5,0,N.D5,0, N.B4,0,0,0, 0,0,0,0,
-
-                        N.E5,N.G5,N.A5,0, N.G5,0,N.E5,0, N.D5,N.E5,N.G5,0, N.E5,0,N.D5,0,
-                        N.C5,N.D5,N.E5,0, N.D5,0,N.C5,0, N.B4,0,N.D5,0, N.G4,0,0,0,
-                        N.A4,0,N.C5,0, N.E5,0,N.G5,0, N.Fs5,0,N.A5,0, N.D5,0,N.Fs5,0,
-                        N.G5,0,N.Fs5,N.E5, N.D5,N.C5,N.B4,N.A4, N.D5,0,0,0, N.Fs5,0,0,0
-                    ];
-                    const bridgeBass = [
-                        N.E3,0,N.E3,N.G3, 0,N.E3,N.D3,0, N.A2,0,N.A2,N.C3, 0,N.E3,N.D3,0,
-                        N.C3,0,N.C3,N.E3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
-                        N.D3,0,N.D3,N.Fs3, 0,N.D3,N.A2,0, N.C3,0,N.C3,N.E3, 0,N.C3,N.G2,0,
-                        N.A2,0,N.A2,N.C3, N.E3,0,N.A2,0, N.D3,0,N.A2,N.B2, N.C3,0,N.D3,0,
-
-                        N.E3,0,N.B2,N.E3, 0,N.G3,N.E3,0, N.B2,0,N.Fs3,N.B2, 0,N.D3,N.B2,0,
-                        N.C3,0,N.G2,N.C3, 0,N.E3,N.C3,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
-                        N.A2,0,N.A2,N.C3, 0,N.E3,N.A2,0, N.D3,0,N.D3,N.Fs3, 0,N.A3,N.D3,0,
-                        N.D3,N.D3,0,N.D3, N.A2,N.B2,N.C3,N.D3, N.D3,0,N.A2,0, N.D3,0,0,0
-                    ];
-
-                    const fullLead = [...introLead, ...secALead, ...secBLead, ...bridgeLead];
-                    const fullBass = [...introBass, ...secABass, ...secBBass, ...bridgeBass];
-                    const TOTAL_STEPS = fullLead.length;
-
+                    const stepMs = Math.round(((60 / track.bpm) / 4) * 1000);
                     this.musicTimer = setInterval(() => {
                         try {
                             if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
-                            const idx = this.step;
-                            const barStep = idx % 16;
-
-                            const lf = fullLead[idx];
-                            if (lf > 0) {
-                                this.playFM(lf, 0.16, {
-                                    ratio: 1.0, modIndex: 130, modDecay: 0.09, vol: 0.095, attack: 0.006, pan: -0.15
-                                });
-                                if (barStep % 4 === 0) {
-                                    this.playFM(lf * 0.5, 0.14, {
-                                        ratio: 2.0, modIndex: 65, modDecay: 0.06, vol: 0.045, pan: 0.2
-                                    });
-                                }
-                            }
-
-                            const bf = fullBass[idx];
-                            if (bf > 0) {
-                                this.playFM(bf, 0.13, {
-                                    ratio: 2.0, modIndex: 280, modDecay: 0.045, vol: 0.14, attack: 0.004
-                                });
-                            }
-
-                            if (idx >= 64 && (barStep === 2 || barStep === 6 || barStep === 10 || barStep === 14)) {
-                                const root = bf > 0 ? bf * 2 : 196.0;
-                                this.playFM(root * 1.25, 0.08, { ratio: 3.0, modIndex: 55, modDecay: 0.04, vol: 0.032, pan: 0.35 });
-                            }
-
-                            const now = this.ctx.currentTime;
-                            if (barStep === 0 || barStep === 6 || barStep === 8) {
-                                const osc = this.ctx.createOscillator();
-                                const gain = this.ctx.createGain();
-                                osc.type = 'sine';
-                                osc.frequency.setValueAtTime(145, now);
-                                osc.frequency.exponentialRampToValueAtTime(36, now + 0.075);
-                                gain.gain.setValueAtTime(0.16, now);
-                                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-                                osc.connect(gain);
-                                gain.connect(this.compressor);
-                                osc.start(now);
-                                osc.stop(now + 0.095);
-                            }
-                            if (barStep === 4 || barStep === 12) {
-                                this.playNoise(0.085, 0.08, 2600, false);
-                                this.playFM(195, 0.06, { ratio: 1.5, modIndex: 90, modDecay: 0.03, vol: 0.06 });
-                            } else if (barStep % 2 === 1) {
-                                this.playNoise(0.025, 0.026, 6800, false);
-                            }
-
-                            this.step++;
-                            if (this.step >= TOTAL_STEPS) this.step = 64;
+                            window.SonicMusic.playStep(this, track, this.step);
+                            this.step = (this.step + 1) % track.lead.length;
                         } catch (e) {}
-                    }, 110);
+                    }, stepMs);
                 } catch (e) {}
             }
 
@@ -2250,12 +2112,14 @@
         let unlockedFrontierId = 'ehz-1';
         let deathsInRun = 0;
 
-        let platforms = currentStage.platforms;
+        let platforms = [];
         let flowers = [];
         let levelRings = [];
         let scatteredRings = [];
         let badniks = [];
         let springs = [];
+        let spikes = [];
+        let boostPads = [];
         let monitors = [];
         let particles = [];
         let checkpoints = [];
@@ -2268,7 +2132,7 @@
         function getTerrainSlope(x) {
             const y1 = getTerrainY(x - 4);
             const y2 = getTerrainY(x + 4);
-            if (y1 > 215 || y2 > 215) return 0;
+            if (y1 > 9000 || y2 > 9000) return 0;
             return Math.atan2(y2 - y1, 8);
         }
 
@@ -2276,11 +2140,19 @@
             currentStage = window.StageEngine.getStage(stageId);
             currentStageId = currentStage.id;
             LEVEL_LENGTH = currentStage.length;
-            platforms = currentStage.platforms;
+            platforms = currentStage.platforms.map((p) => ({
+                ...p,
+                baseX: p.x,
+                baseY: p.y,
+                curX: p.x,
+                curY: p.y,
+                dx: 0,
+                dy: 0
+            }));
             flowers = [];
-            for (let fx = 120; fx < LEVEL_LENGTH - 300; fx += 210) {
+            for (let fx = 120; fx < LEVEL_LENGTH - 300; fx += 240) {
                 const fy = getTerrainY(fx);
-                if (fy < 210) flowers.push({ x: fx, y: fy, phase: fx * 0.05 });
+                if (fy < 9000) flowers.push({ x: fx, y: fy, phase: fx * 0.05 });
             }
         }
 
@@ -2290,18 +2162,18 @@
             scatteredRings = [];
             particles = [];
 
-            const addRingLine = (startX, count, spacing, yOffset = -18, arcHeight = 0) => {
+            const addRingLine = (startX, count, spacing, yOffset = -18, arcHeight = 0, fixedY = null) => {
                 for (let i = 0; i < count; i++) {
                     const rx = startX + i * spacing;
-                    const base = getTerrainY(rx);
-                    const yBase = base > 215 ? 176 : base;
+                    const base = fixedY !== null ? fixedY : getTerrainY(rx);
+                    const yBase = base > 9000 ? 176 : base;
                     const arc = arcHeight ? -Math.sin((i / Math.max(1, count - 1)) * Math.PI) * arcHeight : 0;
                     levelRings.push({ x: rx, y: yBase + yOffset + arc, collected: false });
                 }
             };
 
             for (const line of currentStage.ringLines) {
-                addRingLine(line[0], line[1], line[2], line[3], line[4] || 0);
+                addRingLine(line[0], line[1], line[2], line[3], line[4] || 0, line[5] ?? null);
             }
 
             // Inner ring arcs for every Loop-de-Loop in this stage
@@ -2322,26 +2194,57 @@
                 alive: true
             }));
 
-            springs = currentStage.springs.map((sp) => ({
-                x: sp.x,
-                y: getTerrainY(sp.x),
-                power: sp.power,
-                color: sp.color,
-                bounceTimer: 0
-            }));
+            springs = currentStage.springs.map((sp) => {
+                const sy = sp.y !== undefined ? sp.y : getTerrainY(sp.x);
+                return {
+                    x: sp.x,
+                    y: sy > 9000 ? 176 : sy,
+                    power: sp.power,
+                    color: sp.color,
+                    bounceTimer: 0
+                };
+            });
 
-            monitors = currentStage.monitors.map((m) => ({
-                ...m,
-                broken: false
-            }));
+            spikes = (currentStage.spikes || []).map((sk) => {
+                const sy = sk.y !== undefined ? sk.y : getTerrainY(sk.x);
+                return {
+                    x: sk.x,
+                    y: sy > 9000 ? 176 : sy,
+                    count: sk.count || 3
+                };
+            });
 
-            checkpoints = currentStage.checkpoints.map((cx) => ({
-                x: cx,
-                y: getTerrainY(cx) > 215 ? 176 : getTerrainY(cx),
-                active: false
-            }));
+            boostPads = (currentStage.boostPads || []).map((bp) => {
+                const by = bp.y !== undefined ? bp.y : getTerrainY(bp.x);
+                return {
+                    x: bp.x,
+                    y: by > 9000 ? 176 : by,
+                    dir: bp.dir || 1,
+                    power: bp.power || 11.2,
+                    cooldown: 0
+                };
+            });
 
-            signpost = { x: currentStage.signpostX, y: 176, triggered: false, spinTimer: 0 };
+            monitors = currentStage.monitors.map((m) => {
+                const my = m.y !== undefined ? m.y : getTerrainY(m.x);
+                return {
+                    ...m,
+                    y: my > 9000 ? 176 : my,
+                    broken: false
+                };
+            });
+
+            checkpoints = currentStage.checkpoints.map((cx) => {
+                const cy = getTerrainY(cx);
+                return {
+                    x: cx,
+                    y: cy > 9000 ? 176 : cy,
+                    active: false
+                };
+            });
+
+            const signY = getTerrainY(currentStage.signpostX);
+            signpost = { x: currentStage.signpostX, y: signY > 9000 ? 176 : signY, triggered: false, spinTimer: 0 };
         }
 
         // =========================================================================
@@ -2355,6 +2258,7 @@
         let lives = 3;
         let levelTimerFrames = 0;
         let cameraX = 0;
+        let cameraY = 0;
         let respawnX = 90;
         let respawnY = 148;
         let titleCardTimer = 0;
@@ -2415,7 +2319,9 @@
             sonic.inLoop = false;
             sonic.activeLoop = null;
             sonic.loopCooldown = 0;
+            sonic.standingPlatform = null;
             cameraX = Math.max(0, sonic.x - 130);
+            cameraY = Math.min(currentStage.maxCamY ?? 140, Math.max(currentStage.minCamY ?? -340, sonic.y - VIEW_H * 0.56));
         }
 
         // =========================================================================
@@ -2640,7 +2546,8 @@
                 deathsInRun = 0;
                 levelTimerFrames = 0;
                 respawnX = 90;
-                respawnY = 148;
+                const startGround = getTerrainY(respawnX);
+                respawnY = (startGround < 9000 ? startGround : 176) - 24;
                 titleCardTimer = 140;
 
                 buildLevelEntities();
@@ -2664,7 +2571,7 @@
                 try {
                     audio.init();
                     audio.stopMusic();
-                    if (audio.musicEnabled) audio.startMusic();
+                    if (audio.musicEnabled) audio.startMusic(currentStageId);
                 } catch (e) {}
             } catch (err) {
                 // Fallback safety: ensure overlay hides even on unexpected error
@@ -2720,7 +2627,7 @@
             audio.musicEnabled = !audio.musicEnabled;
             btnMusic.textContent = audio.musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
             btnMusic.classList.toggle('muted', !audio.musicEnabled);
-            if (audio.musicEnabled && gameState === 'playing') audio.startMusic();
+            if (audio.musicEnabled && gameState === 'playing') audio.startMusic(currentStageId);
             else if (audio.musicEnabled && gameState === 'garden') audio.startGardenMusic();
             else audio.stopMusic();
             try { canvas.focus(); } catch (e) {}
@@ -2978,11 +2885,30 @@
                 if (sonic.x < 16) { sonic.x = 16; sonic.vx = 0; }
                 if (sonic.x > LEVEL_LENGTH - 24) { sonic.x = LEVEL_LENGTH - 24; sonic.vx = 0; }
 
+                // Update Moving Platforms before collision
+                for (const p of platforms) {
+                    if (p.type === 'moving') {
+                        const prevPx = p.curX;
+                        const prevPy = p.curY;
+                        const wave = Math.sin(frameCount * (p.moveSpeed || 0.03) + (p.phase || 0));
+                        p.curX = p.baseX + (p.moveAxis === 'x' ? wave * (p.moveRange || 70) : 0);
+                        p.curY = p.baseY + (p.moveAxis === 'y' ? wave * (p.moveRange || 55) : 0);
+                        p.x = p.curX;
+                        p.y = p.curY;
+                        p.dx = p.curX - prevPx;
+                        p.dy = p.curY - prevPy;
+                    }
+                }
+                if (sonic.grounded && sonic.standingPlatform && sonic.standingPlatform.type === 'moving') {
+                    sonic.x += sonic.standingPlatform.dx;
+                    sonic.y += sonic.standingPlatform.dy;
+                }
+
                 // Check Loop-de-Loop Entry across all loops in currentStage
                 let enteredLoop = null;
                 if (sonic.grounded && sonic.loopCooldown === 0 && Math.abs(sonic.vx) >= 4.2) {
                     for (const ld of currentStage.loops) {
-                        if (Math.abs(sonic.x - ld.cx) < 16) {
+                        if (Math.abs(sonic.x - ld.cx) < 16 && Math.abs((sonic.y + 16) - ld.groundY) < 28) {
                             enteredLoop = ld;
                             break;
                         }
@@ -2991,24 +2917,27 @@
                 if (enteredLoop) {
                     sonic.inLoop = true;
                     sonic.activeLoop = enteredLoop;
+                    sonic.standingPlatform = null;
                     sonic.loopDir = Math.sign(sonic.vx);
                     sonic.loopSpeed = Math.max(5.6, Math.abs(sonic.vx));
                     sonic.loopProgress = 0;
                     sonic.loopAngle = Math.PI * 0.5;
                 } else {
-                    // Ground & Platform Collision
+                    // Ground & Platform Collision (supports Bridges, Ledges, and Moving Platforms)
                     let landed = false;
+                    sonic.standingPlatform = null;
                     for (const p of platforms) {
                         if (sonic.x >= p.x - 6 && sonic.x <= p.x + p.w + 6) {
                             const sag = p.type === 'bridge'
                                 ? Math.sin(((sonic.x - p.x) / p.w) * Math.PI) * 5
                                 : 0;
                             const topY = p.y + sag;
-                            if (sonic.vy >= 0 && prevY + 16 <= topY + 8 && sonic.y + 16 >= topY) {
+                            if (sonic.vy >= 0 && prevY + 16 <= topY + 12 && sonic.y + 16 >= topY - 2) {
                                 sonic.y = topY - 16;
                                 sonic.vy = 0;
                                 sonic.grounded = true;
                                 sonic.springing = false;
+                                sonic.standingPlatform = p;
                                 if (wasAirborne && !keys.down) sonic.rolling = false;
                                 landed = true;
                                 break;
@@ -3018,14 +2947,14 @@
 
                     if (!landed) {
                         const ty = getTerrainY(sonic.x);
-                        if (ty < 215 && sonic.vy >= 0 && sonic.y + 16 >= ty - 2 && prevY + 16 <= ty + 18) {
+                        if (ty < 9000 && sonic.vy >= 0 && sonic.y + 16 >= ty - 2 && prevY + 16 <= ty + 20) {
                             sonic.y = ty - 16;
                             sonic.vy = 0;
                             sonic.grounded = true;
                             sonic.springing = false;
                             if ((wasAirborne && !keys.down) || Math.abs(sonic.vx) < 0.45) sonic.rolling = false;
                             landed = true;
-                        } else if (sonic.grounded && ty < 215 && Math.abs((sonic.y + 16) - ty) <= 14) {
+                        } else if (sonic.grounded && ty < 9000 && Math.abs((sonic.y + 16) - ty) <= 18) {
                             sonic.y = ty - 16;
                             sonic.vy = 0;
                             landed = true;
@@ -3035,7 +2964,7 @@
                     }
                 }
 
-                if (sonic.y > VIEW_H + 36) killSonic();
+                if (sonic.y > (currentStage.pitY ?? 340)) killSonic();
 
                 const absVx = Math.abs(sonic.vx);
                 if (absVx > 0.2) {
@@ -3070,7 +2999,7 @@
                 sr.x += sr.vx;
                 sr.y += sr.vy;
                 const ty = getTerrainY(sr.x);
-                if (ty < 215 && sr.y + 6 >= ty) {
+                if (ty < 9000 && sr.y + 6 >= ty) {
                     sr.y = ty - 6;
                     sr.vy = -Math.abs(sr.vy) * 0.72;
                 }
@@ -3082,6 +3011,27 @@
                     continue;
                 }
                 if (sr.life <= 0) scatteredRings.splice(i, 1);
+            }
+
+            // --- SPEED BOOST PADS ---
+            for (const bp of boostPads) {
+                if (bp.cooldown > 0) bp.cooldown--;
+                if (bp.cooldown === 0 && Math.abs(sonic.x - bp.x) < 20 && Math.abs((sonic.y + 16) - bp.y) < 16) {
+                    sonic.vx = bp.dir * Math.max(bp.power, Math.abs(sonic.vx));
+                    sonic.facing = bp.dir;
+                    bp.cooldown = 18;
+                    audio.sfxSpinRelease();
+                    spawnParticles(bp.x, bp.y - 6, '#FACC15', 10, 3.0);
+                    spawnParticles(bp.x, bp.y - 6, '#38BDF8', 6, 2.4);
+                }
+            }
+
+            // --- SPIKES ---
+            for (const sk of spikes) {
+                const halfW = (sk.count * 8) / 2;
+                if (Math.abs(sonic.x - sk.x) < halfW + 5 && sonic.y + 16 > sk.y - 14 && sonic.y - 10 < sk.y) {
+                    hurtSonic();
+                }
             }
 
             // --- SPRINGS ---
@@ -3235,9 +3185,14 @@
                 if (p.life <= 0) particles.splice(i, 1);
             }
 
-            // Smooth Sonic 2 Look-Ahead Camera
+            // Smooth Sonic 2/3 Look-Ahead Camera (Horizontal + Vertical!)
             const targetCamX = Math.max(0, Math.min(LEVEL_LENGTH - VIEW_W, sonic.x - VIEW_W * 0.36 + sonic.facing * 24));
             cameraX += (targetCamX - cameraX) * 0.18;
+            const targetCamY = Math.min(
+                currentStage.maxCamY ?? 140,
+                Math.max(currentStage.minCamY ?? -340, sonic.y - VIEW_H * 0.56)
+            );
+            cameraY += (targetCamY - cameraY) * (sonic.grounded ? 0.16 : 0.10);
 
             keys.jumpPressed = false;
         }
@@ -3246,11 +3201,11 @@
         // 9. 4-LAYER THEMED PARALLAX BACKGROUND & TERRAIN RENDERER (4 ZONES)
         // =========================================================================
         function drawBackground() {
-            window.StageEngine.drawBackground(ctx, currentStage, cameraX, frameCount, VIEW_W, VIEW_H);
+            window.StageEngine.drawBackground(ctx, currentStage, cameraX, cameraY, frameCount, VIEW_W, VIEW_H);
         }
 
         function drawTerrainAndProps() {
-            window.StageEngine.drawTerrainAndProps(ctx, currentStage, getTerrainY, flowers, sonic, cameraX, frameCount, VIEW_W, VIEW_H);
+            window.StageEngine.drawTerrainAndProps(ctx, currentStage, platforms, getTerrainY, flowers, sonic, cameraX, cameraY, frameCount, VIEW_W, VIEW_H);
         }
 
         function drawEntities() {
@@ -3266,6 +3221,49 @@
                 if (sr.life < 60 && frameCount % 4 < 2) continue;
                 const sx = Math.floor(sr.x - cameraX);
                 ctx.drawImage(SPRITES.ring[ringFrame], sx - 8, Math.floor(sr.y) - 8);
+            }
+
+            // Speed Boost Pads (Glowing Genesis Red/Yellow Directional Chevrons)
+            for (const bp of boostPads) {
+                const sx = Math.floor(bp.x - cameraX);
+                if (sx < -28 || sx > VIEW_W + 28) continue;
+                const pulse = Math.floor(frameCount / 4) % 2;
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(sx - 18, bp.y - 5, 36, 6);
+                ctx.fillStyle = pulse === 0 ? '#ef4444' : '#facc15';
+                ctx.fillRect(sx - 16, bp.y - 4, 32, 3);
+                // Animated directional chevrons
+                ctx.fillStyle = '#ffffff';
+                for (let c = -10; c <= 10; c += 10) {
+                    const cx = sx + c + ((frameCount % 6) * bp.dir * 0.5);
+                    ctx.fillRect(cx, bp.y - 4, 4, 3);
+                }
+            }
+
+            // Metallic Spikes
+            for (const sk of spikes) {
+                const sx = Math.floor(sk.x - cameraX);
+                if (sx < -32 || sx > VIEW_W + 32) continue;
+                const totalW = sk.count * 8;
+                const left = sx - totalW / 2;
+                // Base bar
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(left, sk.y - 3, totalW, 3);
+                for (let i = 0; i < sk.count; i++) {
+                    const tx = left + i * 8;
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.beginPath();
+                    ctx.moveTo(tx, sk.y - 3);
+                    ctx.lineTo(tx + 4, sk.y - 16);
+                    ctx.lineTo(tx + 8, sk.y - 3);
+                    ctx.fill();
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.moveTo(tx + 1, sk.y - 3);
+                    ctx.lineTo(tx + 4, sk.y - 15);
+                    ctx.lineTo(tx + 4, sk.y - 3);
+                    ctx.fill();
+                }
             }
 
             // Springs
@@ -3537,9 +3535,12 @@
                 syncGardenTouchButtons();
             } else {
                 drawBackground();
+                ctx.save();
+                ctx.translate(0, -Math.floor(cameraY));
                 drawTerrainAndProps();
                 drawEntities();
                 drawSonic();
+                ctx.restore();
                 drawHUD();
             }
         }

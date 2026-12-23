@@ -1,10 +1,7 @@
 /* ============================================================================
- * SONIC 2D ADVENTURE — 8-STAGE MULTI-ZONE ENGINE & RANKING MODULE
- * 4 Zones x 2 Acts:
- *   1. Emerald Hill Zone (Act 1 & Act 2)
- *   2. Iron Factory Zone (Act 1 & Act 2)
- *   3. Lava Cavern Zone (Act 1 & Act 2)
- *   4. Blazing Jungle Zone (Act 1 & Act 2 — Wildfire Background!)
+ * SONIC 2D ADVENTURE — REDESIGNED 8-STAGE MULTI-ZONE ENGINE (SONIC 1/2/3 DNA)
+ * Real vertical elevation (-140..+240), open pits, moving platforms,
+ * speed boost pads, metallic spikes, branching High/Low roads, and 4 themes!
  * ============================================================================ */
 window.StageEngine = (() => {
     'use strict';
@@ -103,16 +100,21 @@ window.StageEngine = (() => {
         }
     };
 
-    // Helper to evaluate piecewise terrain segments cleanly
+    // Supports 'flat', 'ramp' (smooth cosine elevation shift y1 -> y2), 'sin' (hills/valleys), and 'gap' (open pit = 9999)
     function evalTerrain(segments, x) {
-        if (x < 0) return 176;
+        if (x < 0) return segments[0]?.y ?? 176;
         for (let i = 0; i < segments.length; i++) {
             const s = segments[i];
             if (x < s.end) {
                 if (s.kind === 'flat') return s.y;
-                if (s.kind === 'gap') return 240;
+                if (s.kind === 'gap') return 9999;
+                const t = (x - s.start) / Math.max(1, s.end - s.start);
+                if (s.kind === 'ramp') {
+                    // Smooth cosine-eased Sonic hill transition
+                    const ease = 0.5 - 0.5 * Math.cos(t * Math.PI);
+                    return s.y1 + (s.y2 - s.y1) * ease;
+                }
                 if (s.kind === 'sin') {
-                    const t = (x - s.start) / (s.end - s.start);
                     return (s.base ?? 176) + Math.sin(t * Math.PI) * s.amp;
                 }
             }
@@ -122,672 +124,925 @@ window.StageEngine = (() => {
 
     function makeSegments(defs) {
         let prev = 0;
+        let lastY = 176;
         return defs.map((d) => {
-            const seg = { start: prev, end: d.end, kind: d.kind, y: d.y ?? 176, base: d.base ?? 176, amp: d.amp ?? 0 };
+            const seg = {
+                start: prev,
+                end: d.end,
+                kind: d.kind,
+                y: d.y ?? lastY,
+                y1: d.y1 ?? lastY,
+                y2: d.y2 ?? d.y ?? lastY,
+                base: d.base ?? lastY,
+                amp: d.amp ?? 0
+            };
             prev = d.end;
+            if (d.kind === 'flat') lastY = seg.y;
+            else if (d.kind === 'ramp') lastY = seg.y2;
+            else if (d.kind === 'sin') lastY = seg.base;
             return seg;
         });
     }
 
+    function spreadProps(length, step = 420) {
+        const out = [];
+        for (let x = 180; x < length - 320; x += step) out.push(x);
+        return out;
+    }
+
     // =========================================================================
-    // 8 STAGE DEFINITIONS (4 THEMED ZONES x 2 ACTS)
+    // 8 REDESIGNED STAGES WITH REAL VERTICALITY, OPEN PITS, & SONIC SET-PIECES
     // =========================================================================
     const STAGES = [
-        // 1. EMERALD HILL ZONE — ACT 1 (Original Classic)
+        // ---------------------------------------------------------------------
+        // 1. EMERALD HILL ZONE — ACT 1 (Flowing Rollercoaster Hills + High Road)
+        // ---------------------------------------------------------------------
         {
             id: 'ehz-1',
             zone: 'EMERALD HILL',
             act: 1,
             theme: 'emerald',
-            length: 8600,
-            signpostX: 8050,
-            parTimeSec: 42,
-            parRings: 45,
+            length: 11600,
+            signpostX: 11050,
+            parTimeSec: 52,
+            parRings: 55,
+            minCamY: -260,
+            maxCamY: 130,
+            pitY: 360,
             segments: makeSegments([
-                { end: 680,  kind: 'flat', y: 176 },
-                { end: 1180, kind: 'sin', amp: -34 },
-                { end: 1460, kind: 'flat', y: 176 },
-                { end: 1760, kind: 'gap' },
-                { end: 2280, kind: 'sin', amp: -26 },
-                { end: 3060, kind: 'flat', y: 176 },
-                { end: 3580, kind: 'sin', amp: -44 },
-                { end: 4060, kind: 'sin', amp: 16 },
-                { end: 4360, kind: 'gap' },
-                { end: 5080, kind: 'sin', amp: -38 },
-                { end: 5620, kind: 'flat', y: 176 },
-                { end: 6260, kind: 'sin', amp: -48 },
-                { end: 6880, kind: 'sin', amp: -24 },
-                { end: 7460, kind: 'sin', amp: -32 },
-                { end: 8600, kind: 'flat', y: 176 }
+                { end: 640,   kind: 'flat', y: 176 },
+                { end: 1180,  kind: 'ramp', y1: 176, y2: 72 },      // Uphill climb to scenic ridge
+                { end: 1620,  kind: 'flat', y: 72 },
+                { end: 1770,  kind: 'gap' },                         // Open jump gap (150px)
+                { end: 2360,  kind: 'ramp', y1: 72, y2: 210 },       // Thrilling 138px downhill plunge!
+                { end: 3200,  kind: 'flat', y: 210 },                // Loop 1 speedway
+                { end: 3700,  kind: 'ramp', y1: 210, y2: 110 },      // Climb out of loop
+                { end: 3920,  kind: 'gap' },                         // Boost-jump chasm (220px!)
+                { end: 4600,  kind: 'sin', base: 110, amp: -44 },
+                { end: 5020,  kind: 'gap' },                         // Lake chasm with stepping-stone ledges!
+                { end: 5620,  kind: 'ramp', y1: 130, y2: 20 },       // High cliff ascent!
+                { end: 6400,  kind: 'flat', y: 20 },                 // Elevated canopy run
+                { end: 6560,  kind: 'gap' },                         // High cliff leap (160px)
+                { end: 7240,  kind: 'ramp', y1: 20, y2: 196 },       // 176px rollercoaster drop!
+                { end: 7900,  kind: 'sin', base: 196, amp: -52 },
+                { end: 8340,  kind: 'gap' },                         // Bridge + Masher crossing
+                { end: 9040,  kind: 'ramp', y1: 180, y2: 88 },
+                { end: 9220,  kind: 'gap' },                         // Open pit jump (180px)
+                { end: 9920,  kind: 'ramp', y1: 88, y2: 176 },       // Final downhill sprint!
+                { end: 11600, kind: 'flat', y: 176 }
             ]),
-            loops: [{ cx: 2650, cy: 118, r: 58, groundY: 176 }],
+            loops: [{ cx: 2800, cy: 152, r: 58, groundY: 210 }],
             platforms: [
-                { x: 1460, y: 176, w: 300, type: 'bridge' },
-                { x: 4060, y: 176, w: 300, type: 'bridge' },
-                { x: 920,  y: 108, w: 120, type: 'ledge' },
-                { x: 1960, y: 112, w: 140, type: 'ledge' },
-                { x: 3320, y: 92,  w: 160, type: 'ledge' },
-                { x: 4720, y: 104, w: 150, type: 'ledge' },
-                { x: 5860, y: 94,  w: 180, type: 'ledge' },
-                { x: 6520, y: 112, w: 130, type: 'ledge' }
+                // High Road above start ridge
+                { x: 1240, y: -12, w: 170, type: 'ledge' },
+                { x: 1500, y: -24, w: 180, type: 'ledge' },
+                // Stepping stones across lake chasm (4600..5020)
+                { x: 4670, y: 120, w: 96,  type: 'ledge' },
+                { x: 4840, y: 100, w: 105, type: 'ledge' },
+                // Sky High Road above 5620..6560!
+                { x: 5820, y: -76, w: 180, type: 'ledge' },
+                { x: 6100, y: -92, w: 190, type: 'ledge' },
+                { x: 6420, y: -64, w: 160, type: 'ledge' },
+                // Classic sagging log bridge over 7900..8340
+                { x: 7900, y: 186, w: 440, type: 'bridge' },
+                // Bonus upper ledge near end
+                { x: 9420, y: 36,  w: 170, type: 'ledge' }
             ],
-            ringLines: [
-                [260, 6, 22, -16, 0], [760, 7, 22, -18, 22], [935, 5, 22, -84, 0],
-                [1520, 6, 28, -22, 18], [1980, 5, 24, -80, 0], [3160, 6, 22, -20, 28],
-                [3340, 6, 22, -96, 0], [3720, 6, 22, -16, 0], [4110, 6, 28, -24, 20],
-                [4740, 5, 24, -88, 0], [5220, 8, 22, -18, 0], [5880, 6, 24, -98, 0],
-                [6420, 6, 22, -22, 24], [7040, 8, 22, -18, 0], [7620, 6, 22, -16, 0]
+            boostPads: [
+                { x: 1530, dir: 1, power: 10.6 },
+                { x: 2440, dir: 1, power: 11.4 },
+                { x: 3640, dir: 1, power: 11.4 },
+                { x: 6320, dir: 1, power: 11.2 },
+                { x: 9980, dir: 1, power: 11.5 }
             ],
-            badniks: [
-                { type: 'motobug', x: 610,  y: 176, minX: 480,  maxX: 660,  vx: -0.9 },
-                { type: 'buzzer',  x: 1120, y: 108, minX: 980,  maxX: 1240, vx: -1.1, baseY: 108 },
-                { type: 'masher',  x: 1610, y: 215, baseY: 215, timer: 20 },
-                { type: 'motobug', x: 2180, y: 176, minX: 2050, maxX: 2300, vx: -1.0 },
-                { type: 'motobug', x: 3540, y: 176, minX: 3420, maxX: 3680, vx: -1.1 },
-                { type: 'buzzer',  x: 3890, y: 112, minX: 3740, maxX: 4000, vx: -1.2, baseY: 112 },
-                { type: 'masher',  x: 4210, y: 215, baseY: 215, timer: 45 },
-                { type: 'motobug', x: 5180, y: 176, minX: 5040, maxX: 5360, vx: -1.1 },
-                { type: 'buzzer',  x: 5620, y: 104, minX: 5480, maxX: 5760, vx: -1.2, baseY: 104 },
-                { type: 'motobug', x: 6720, y: 176, minX: 6580, maxX: 6880, vx: -1.2 },
-                { type: 'buzzer',  x: 7360, y: 108, minX: 7220, maxX: 7480, vx: -1.3, baseY: 108 }
+            spikes: [
+                { x: 1380, count: 3 },
+                { x: 4320, count: 3 },
+                { x: 6040, count: 3 },
+                { x: 8680, count: 3 },
+                { x: 10380, count: 3 }
             ],
             springs: [
-                { x: 865,  power: -9.2, color: '#E82020' },
-                { x: 1910, power: -8.6, color: '#F8D020' },
-                { x: 3260, power: -9.8, color: '#E82020' },
-                { x: 4660, power: -9.2, color: '#E82020' },
-                { x: 5800, power: -9.8, color: '#E82020' }
+                { x: 1160, power: -9.6, color: '#E82020' },
+                { x: 5680, power: -9.8, color: '#E82020' },
+                { x: 7420, power: -9.0, color: '#F8D020' },
+                { x: 9320, power: -9.4, color: '#E82020' }
             ],
             monitors: [
-                { x: 980,  y: 108, kind: 'rings' },
-                { x: 2040, y: 112, kind: 'shield' },
-                { x: 4800, y: 104, kind: 'rings' },
-                { x: 5960, y: 94,  kind: 'shield' }
+                { x: 1580, y: -24, kind: 'rings' },
+                { x: 6190, y: -92, kind: 'shield' },
+                { x: 9500, y: 36,  kind: 'rings' }
             ],
-            checkpoints: [3120, 5540],
-            props: [160, 460, 820, 1280, 1880, 2240, 2980, 3440, 3880, 4520, 4960, 5420, 6080, 6680, 7280, 7720, 8180]
+            ringLines: [
+                [260, 6, 22, -18, 0],
+                [800, 6, 28, -22, 16],
+                [1260, 6, 24, -18, 0, -12],
+                [1620, 5, 28, -44, 34, 72],
+                [2020, 6, 26, -22, 0],
+                [3700, 6, 32, -46, 38, 110],
+                [4690, 4, 22, -20, 0, 120],
+                [4860, 4, 22, -20, 0, 100],
+                [5840, 6, 24, -20, 0, -76],
+                [6120, 7, 24, -20, 0, -92],
+                [7980, 7, 36, -24, 24, 186],
+                [9060, 5, 30, -40, 32, 88],
+                [10140, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 540,  y: 176, minX: 400,  maxX: 620,  vx: -1.0 },
+                { type: 'buzzer',  x: 1940, y: 58,  minX: 1780, maxX: 2120, vx: -1.2, baseY: 58 },
+                { type: 'motobug', x: 4160, y: 110, minX: 3980, maxX: 4300, vx: -1.1 },
+                { type: 'masher',  x: 4780, y: 240, baseY: 240, timer: 20 },
+                { type: 'buzzer',  x: 6240, y: -24, minX: 6020, maxX: 6440, vx: -1.2, baseY: -24 },
+                { type: 'motobug', x: 7580, y: 196, minX: 7320, maxX: 7780, vx: -1.2 },
+                { type: 'masher',  x: 8120, y: 240, baseY: 240, timer: 30 },
+                { type: 'buzzer',  x: 9660, y: 58,  minX: 9440, maxX: 9840, vx: -1.3, baseY: 58 },
+                { type: 'motobug', x: 10680, y: 176, minX: 10480, maxX: 10860, vx: -1.2 }
+            ],
+            checkpoints: [3240, 7280],
+            props: spreadProps(11600, 440)
         },
 
-        // 2. EMERALD HILL ZONE — ACT 2 (Double-Loop High-Speed Hills)
+        // ---------------------------------------------------------------------
+        // 2. EMERALD HILL ZONE — ACT 2 (Multi-Tier Canyon Speedway & Double Loop)
+        // ---------------------------------------------------------------------
         {
             id: 'ehz-2',
             zone: 'EMERALD HILL',
             act: 2,
             theme: 'emerald',
-            length: 9400,
-            signpostX: 8850,
-            parTimeSec: 46,
-            parRings: 50,
+            length: 12800,
+            signpostX: 12250,
+            parTimeSec: 58,
+            parRings: 60,
+            minCamY: -290,
+            maxCamY: 140,
+            pitY: 370,
             segments: makeSegments([
-                { end: 560,  kind: 'flat', y: 176 },
-                { end: 1140, kind: 'sin', amp: -46 },
-                { end: 1460, kind: 'gap' },
-                { end: 1960, kind: 'sin', amp: -32 },
-                { end: 2740, kind: 'flat', y: 176 }, // Loop 1 runway
-                { end: 3340, kind: 'sin', amp: -50 },
-                { end: 3680, kind: 'gap' },
-                { end: 4320, kind: 'sin', amp: -36 },
-                { end: 4860, kind: 'sin', amp: 18 },
-                { end: 5200, kind: 'gap' },
-                { end: 5760, kind: 'sin', amp: -44 },
-                { end: 6560, kind: 'flat', y: 176 }, // Loop 2 runway
-                { end: 7260, kind: 'sin', amp: -48 },
-                { end: 7940, kind: 'sin', amp: -34 },
-                { end: 8420, kind: 'sin', amp: 14 },
-                { end: 9400, kind: 'flat', y: 176 }
+                { end: 520,   kind: 'flat', y: 96 },                 // High cliff start!
+                { end: 1160,  kind: 'ramp', y1: 96, y2: 220 },       // Fast 124px opening plunge!
+                { end: 2020,  kind: 'flat', y: 220 },                // Loop 1 runway
+                { end: 2480,  kind: 'ramp', y1: 220, y2: 120 },
+                { end: 2700,  kind: 'gap' },                         // Boost jump chasm (220px)
+                { end: 3320,  kind: 'sin', base: 120, amp: -48 },
+                { end: 3820,  kind: 'gap' },                         // Wide lake with moving platform!
+                { end: 4520,  kind: 'ramp', y1: 110, y2: -20 },      // Steep canyon climb!
+                { end: 5360,  kind: 'flat', y: -20 },                // High plateau speedway
+                { end: 5540,  kind: 'gap' },                         // High cliff jump (180px)
+                { end: 6260,  kind: 'ramp', y1: -20, y2: 224 },      // Massive 244px dive!
+                { end: 7160,  kind: 'flat', y: 224 },                // Loop 2 runway!
+                { end: 7680,  kind: 'ramp', y1: 224, y2: 96 },
+                { end: 8160,  kind: 'gap' },                         // Stepping-stone canyon crossing
+                { end: 8960,  kind: 'sin', base: 96, amp: -52 },
+                { end: 9160,  kind: 'gap' },                         // Open jump (200px)
+                { end: 9920,  kind: 'ramp', y1: 96, y2: 196 },
+                { end: 10340, kind: 'gap' },                         // Bridge + Masher sprint
+                { end: 11100, kind: 'ramp', y1: 196, y2: 136 },
+                { end: 12800, kind: 'flat', y: 136 }
             ]),
             loops: [
-                { cx: 2350, cy: 118, r: 58, groundY: 176 },
-                { cx: 6150, cy: 118, r: 58, groundY: 176 }
+                { cx: 1620, cy: 162, r: 58, groundY: 220 },
+                { cx: 6720, cy: 166, r: 58, groundY: 224 }
             ],
             platforms: [
-                { x: 1140, y: 176, w: 320, type: 'bridge' },
-                { x: 3340, y: 176, w: 340, type: 'bridge' },
-                { x: 4860, y: 176, w: 340, type: 'bridge' },
-                { x: 760,  y: 98,  w: 150, type: 'ledge' },
-                { x: 1680, y: 106, w: 140, type: 'ledge' },
-                { x: 2960, y: 92,  w: 160, type: 'ledge' },
-                { x: 4020, y: 100, w: 160, type: 'ledge' },
-                { x: 5460, y: 94,  w: 160, type: 'ledge' },
-                { x: 6920, y: 92,  w: 180, type: 'ledge' },
-                { x: 7680, y: 104, w: 150, type: 'ledge' }
+                // Moving platform over lake (3320..3820)
+                { x: 3480, y: 118, w: 96, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.032, phase: 0 },
+                { x: 3680, y: 98,  w: 88, type: 'ledge' },
+                // Sky High Road above 4520..5540
+                { x: 4720, y: -116, w: 180, type: 'ledge' },
+                { x: 5020, y: -128, w: 190, type: 'ledge' },
+                { x: 5340, y: -108, w: 170, type: 'ledge' },
+                // Stepping stones across 7680..8160
+                { x: 7750, y: 92,  w: 95, type: 'ledge' },
+                { x: 7960, y: 74,  w: 100, type: 'ledge' },
+                // Bridge over 9920..10340
+                { x: 9920, y: 196, w: 420, type: 'bridge' },
+                // Final high-route bonus
+                { x: 11260, y: 52, w: 180, type: 'ledge' }
             ],
-            ringLines: [
-                [240, 6, 22, -16, 0], [640, 7, 22, -20, 24], [780, 6, 22, -92, 0],
-                [1200, 6, 28, -24, 22], [1700, 5, 24, -84, 0], [2980, 6, 24, -96, 0],
-                [3400, 6, 30, -24, 22], [4040, 6, 24, -90, 0], [4520, 6, 22, -18, 0],
-                [4920, 6, 30, -24, 20], [5480, 6, 24, -94, 0], [6940, 7, 24, -96, 0],
-                [7700, 6, 22, -88, 0], [8260, 8, 22, -18, 16]
+            boostPads: [
+                { x: 1220, dir: 1, power: 11.4 },
+                { x: 2420, dir: 1, power: 11.5 },
+                { x: 5280, dir: 1, power: 11.4 },
+                { x: 6340, dir: 1, power: 11.6 },
+                { x: 8900, dir: 1, power: 11.4 },
+                { x: 11480, dir: 1, power: 11.6 }
             ],
-            badniks: [
-                { type: 'motobug', x: 510,  y: 176, minX: 380,  maxX: 550,  vx: -1.0 },
-                { type: 'buzzer',  x: 1020, y: 104, minX: 880,  maxX: 1140, vx: -1.2, baseY: 104 },
-                { type: 'masher',  x: 1300, y: 215, baseY: 215, timer: 18 },
-                { type: 'motobug', x: 1860, y: 176, minX: 1620, maxX: 1940, vx: -1.1 },
-                { type: 'buzzer',  x: 3180, y: 98,  minX: 2980, maxX: 3320, vx: -1.3, baseY: 98 },
-                { type: 'masher',  x: 3510, y: 215, baseY: 215, timer: 32 },
-                { type: 'motobug', x: 4220, y: 176, minX: 3980, maxX: 4300, vx: -1.2 },
-                { type: 'masher',  x: 5030, y: 215, baseY: 215, timer: 24 },
-                { type: 'buzzer',  x: 5640, y: 100, minX: 5420, maxX: 5740, vx: -1.3, baseY: 100 },
-                { type: 'motobug', x: 6820, y: 176, minX: 6620, maxX: 7020, vx: -1.2 },
-                { type: 'buzzer',  x: 7520, y: 102, minX: 7320, maxX: 7680, vx: -1.3, baseY: 102 },
-                { type: 'motobug', x: 8340, y: 176, minX: 8120, maxX: 8520, vx: -1.3 }
+            spikes: [
+                { x: 2980, count: 3 },
+                { x: 4920, count: 3 },
+                { x: 7460, count: 3 },
+                { x: 8540, count: 3 },
+                { x: 9560, count: 3 },
+                { x: 11780, count: 3 }
             ],
             springs: [
-                { x: 700,  power: -9.5, color: '#E82020' },
-                { x: 1620, power: -8.8, color: '#F8D020' },
-                { x: 2900, power: -9.8, color: '#E82020' },
-                { x: 3960, power: -9.4, color: '#E82020' },
-                { x: 5400, power: -9.8, color: '#E82020' },
-                { x: 6860, power: -9.8, color: '#E82020' }
+                { x: 4640, power: -9.8, color: '#E82020' },
+                { x: 7260, power: -9.2, color: '#F8D020' },
+                { x: 11180, power: -9.5, color: '#E82020' }
             ],
             monitors: [
-                { x: 830,  y: 98,  kind: 'rings' },
-                { x: 1750, y: 106, kind: 'shield' },
-                { x: 4100, y: 100, kind: 'rings' },
-                { x: 5540, y: 94,  kind: 'shield' },
-                { x: 7010, y: 92,  kind: 'rings' }
+                { x: 5110, y: -128, kind: 'shield' },
+                { x: 7995, y: 74,   kind: 'rings' },
+                { x: 11340, y: 52,  kind: 'shield' }
             ],
-            checkpoints: [2840, 5820],
-            props: [180, 480, 920, 1580, 1940, 2820, 3260, 3840, 4440, 5360, 5740, 6680, 7380, 8040, 8620]
+            ringLines: [
+                [200, 6, 24, -18, 0],
+                [760, 6, 28, -22, 0],
+                [2480, 6, 30, -44, 38, 120],
+                [3480, 5, 24, -24, 0, 118],
+                [4740, 6, 24, -20, 0, -116],
+                [5040, 7, 24, -20, 0, -128],
+                [5820, 7, 26, -24, 0],
+                [7770, 4, 22, -20, 0, 92],
+                [7980, 4, 22, -20, 0, 74],
+                [8960, 6, 30, -44, 34, 96],
+                [10000, 7, 36, -24, 22, 196],
+                [11560, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 440,  y: 96,  minX: 300,  maxX: 500,  vx: -1.1 },
+                { type: 'buzzer',  x: 3160, y: 44,  minX: 2960, maxX: 3300, vx: -1.3, baseY: 44 },
+                { type: 'masher',  x: 3600, y: 240, baseY: 240, timer: 18 },
+                { type: 'motobug', x: 5180, y: -20, minX: 4960, maxX: 5340, vx: -1.2 },
+                { type: 'buzzer',  x: 7860, y: 26,  minX: 7680, maxX: 8100, vx: -1.3, baseY: 26 },
+                { type: 'motobug', x: 8740, y: 96,  minX: 8580, maxX: 8920, vx: -1.3 },
+                { type: 'masher',  x: 10130, y: 240, baseY: 240, timer: 24 },
+                { type: 'buzzer',  x: 10840, y: 104, minX: 10600, maxX: 11020, vx: -1.4, baseY: 104 },
+                { type: 'motobug', x: 11960, y: 136, minX: 11800, maxX: 12120, vx: -1.3 }
+            ],
+            checkpoints: [2860, 7280],
+            props: spreadProps(12800, 460)
         },
 
-        // 3. IRON FACTORY ZONE — ACT 1 (Industrial Steel & Catwalks)
+        // ---------------------------------------------------------------------
+        // 3. IRON FACTORY ZONE — ACT 1 (Chemical Plant Elevators & Boost Chasms)
+        // ---------------------------------------------------------------------
         {
             id: 'ifz-1',
             zone: 'IRON FACTORY',
             act: 1,
             theme: 'factory',
-            length: 9200,
-            signpostX: 8650,
-            parTimeSec: 48,
-            parRings: 48,
+            length: 12600,
+            signpostX: 12050,
+            parTimeSec: 60,
+            parRings: 55,
+            minCamY: -300,
+            maxCamY: 145,
+            pitY: 375,
             segments: makeSegments([
-                { end: 720,  kind: 'flat', y: 176 },
-                { end: 1180, kind: 'sin', amp: -32 },
-                { end: 1520, kind: 'flat', y: 156 },
-                { end: 1860, kind: 'gap' },
-                { end: 2420, kind: 'flat', y: 176 },
-                { end: 3260, kind: 'flat', y: 176 }, // Steel Loop runway
-                { end: 3780, kind: 'sin', amp: -44 },
-                { end: 4180, kind: 'flat', y: 152 },
-                { end: 4520, kind: 'gap' },
-                { end: 5160, kind: 'sin', amp: -36 },
-                { end: 5720, kind: 'flat', y: 176 },
-                { end: 6060, kind: 'gap' },
-                { end: 6780, kind: 'sin', amp: -48 },
-                { end: 7480, kind: 'flat', y: 164 },
-                { end: 8060, kind: 'sin', amp: -28 },
-                { end: 9200, kind: 'flat', y: 176 }
+                { end: 720,   kind: 'flat', y: 176 },
+                { end: 940,   kind: 'gap' },                         // Opening boost-vat jump (220px!)
+                { end: 1620,  kind: 'flat', y: 176 },
+                { end: 2140,  kind: 'gap' },                         // Vertical elevator climb over coolant vat!
+                { end: 2980,  kind: 'flat', y: 24 },                 // Upper steel gantry (Y = 24!)
+                { end: 3680,  kind: 'ramp', y1: 24, y2: 224 },       // 200px high-speed steel chute!
+                { end: 4540,  kind: 'flat', y: 224 },                // Steel Loop runway
+                { end: 4760,  kind: 'gap' },                         // Post-loop boost jump (220px)
+                { end: 5480,  kind: 'ramp', y1: 224, y2: 120 },
+                { end: 6100,  kind: 'gap' },                         // Twin horizontal moving catwalks!
+                { end: 6820,  kind: 'flat', y: 112 },
+                { end: 7440,  kind: 'ramp', y1: 112, y2: -40 },      // Ascent to upper reactor deck!
+                { end: 8220,  kind: 'flat', y: -40 },
+                { end: 8420,  kind: 'gap' },                         // High-altitude gantry jump (200px)
+                { end: 9160,  kind: 'ramp', y1: -40, y2: 184 },      // 224px plunge!
+                { end: 9660,  kind: 'gap' },                         // Stepping-stone vat crossing
+                { end: 10460, kind: 'sin', base: 184, amp: -42 },
+                { end: 10680, kind: 'gap' },                         // Final boost chasm (220px)
+                { end: 12600, kind: 'flat', y: 176 }
             ]),
-            loops: [{ cx: 2850, cy: 118, r: 58, groundY: 176 }],
+            loops: [{ cx: 4120, cy: 166, r: 58, groundY: 224 }],
             platforms: [
-                { x: 1520, y: 166, w: 340, type: 'bridge' },
-                { x: 4180, y: 164, w: 340, type: 'bridge' },
-                { x: 5720, y: 176, w: 340, type: 'bridge' },
-                { x: 860,  y: 96,  w: 160, type: 'ledge' },
-                { x: 1220, y: 84,  w: 160, type: 'ledge' },
-                { x: 2040, y: 108, w: 170, type: 'ledge' },
-                { x: 3440, y: 88,  w: 180, type: 'ledge' },
-                { x: 4780, y: 96,  w: 170, type: 'ledge' },
-                { x: 6260, y: 92,  w: 180, type: 'ledge' },
-                { x: 7120, y: 98,  w: 190, type: 'ledge' }
+                // Vertical elevators climbing from Y=176 up to Y=24 (1620..2140)
+                { x: 1680, y: 128, w: 92, type: 'moving', moveAxis: 'y', moveRange: 48, moveSpeed: 0.036, phase: 0 },
+                { x: 1860, y: 76,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 46, moveSpeed: 0.036, phase: 2.0 },
+                { x: 2020, y: 36,  w: 90, type: 'ledge' },
+                // High catwalk above gantry (2360..2860)
+                { x: 2440, y: -64, w: 180, type: 'ledge' },
+                { x: 2700, y: -72, w: 180, type: 'ledge' },
+                // Twin horizontal moving catwalks over 5480..6100
+                { x: 5600, y: 118, w: 96, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.035, phase: 0 },
+                { x: 5890, y: 114, w: 96, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.035, phase: 3.1 },
+                // Upper reactor secret ledge
+                { x: 7660, y: -128, w: 180, type: 'ledge' },
+                // Stepping stones over 9160..9660
+                { x: 9230, y: 182, w: 96, type: 'ledge' },
+                { x: 9440, y: 168, w: 96, type: 'ledge' }
             ],
-            ringLines: [
-                [260, 6, 22, -16, 0], [880, 6, 24, -92, 0], [1240, 6, 24, -96, 0],
-                [1580, 6, 30, -28, 20], [2060, 6, 24, -84, 0], [3460, 7, 24, -98, 0],
-                [4240, 6, 30, -30, 18], [4800, 6, 24, -92, 0], [5340, 7, 22, -18, 0],
-                [5780, 6, 30, -24, 20], [6280, 7, 24, -94, 0], [7140, 7, 24, -86, 0],
-                [7880, 8, 22, -18, 16]
+            boostPads: [
+                { x: 650,  dir: 1, power: 11.4 },
+                { x: 3740, dir: 1, power: 11.6 },
+                { x: 4480, dir: 1, power: 11.5 },
+                { x: 8150, dir: 1, power: 11.5 },
+                { x: 10400, dir: 1, power: 11.6 },
+                { x: 11200, dir: 1, power: 11.6 }
             ],
-            badniks: [
-                { type: 'motobug', x: 580,  y: 176, minX: 420,  maxX: 700,  vx: -1.1 },
-                { type: 'buzzer',  x: 1120, y: 102, minX: 960,  maxX: 1260, vx: -1.3, baseY: 102 },
-                { type: 'masher',  x: 1690, y: 215, baseY: 215, timer: 22 },
-                { type: 'motobug', x: 2240, y: 176, minX: 2020, maxX: 2380, vx: -1.2 },
-                { type: 'buzzer',  x: 3680, y: 98,  minX: 3480, maxX: 3840, vx: -1.3, baseY: 98 },
-                { type: 'masher',  x: 4350, y: 215, baseY: 215, timer: 30 },
-                { type: 'motobug', x: 4980, y: 176, minX: 4760, maxX: 5140, vx: -1.2 },
-                { type: 'buzzer',  x: 5480, y: 104, minX: 5300, maxX: 5660, vx: -1.4, baseY: 104 },
-                { type: 'masher',  x: 5890, y: 215, baseY: 215, timer: 18 },
-                { type: 'motobug', x: 6620, y: 176, minX: 6420, maxX: 6760, vx: -1.3 },
-                { type: 'buzzer',  x: 7420, y: 96,  minX: 7200, maxX: 7600, vx: -1.4, baseY: 96 },
-                { type: 'motobug', x: 8160, y: 176, minX: 7940, maxX: 8340, vx: -1.3 }
+            spikes: [
+                { x: 1260, count: 3 },
+                { x: 2620, count: 3 },
+                { x: 5120, count: 3 },
+                { x: 6460, count: 3 },
+                { x: 7900, count: 3 },
+                { x: 10020, count: 3 },
+                { x: 11580, count: 3 }
             ],
             springs: [
-                { x: 800,  power: -9.6, color: '#E82020' },
-                { x: 1980, power: -9.0, color: '#F8D020' },
-                { x: 3380, power: -9.8, color: '#E82020' },
-                { x: 4720, power: -9.6, color: '#E82020' },
-                { x: 6200, power: -9.8, color: '#E82020' },
-                { x: 7060, power: -9.2, color: '#F8D020' }
+                { x: 2340, power: -9.6, color: '#E82020' },
+                { x: 7580, power: -9.6, color: '#E82020' },
+                { x: 9520, power: -9.0, color: '#F8D020' }
             ],
             monitors: [
-                { x: 940,  y: 96,  kind: 'rings' },
-                { x: 2120, y: 108, kind: 'shield' },
-                { x: 4860, y: 96,  kind: 'rings' },
-                { x: 6350, y: 92,  kind: 'shield' }
+                { x: 2780, y: -72, kind: 'shield' },
+                { x: 7740, y: -128, kind: 'rings' },
+                { x: 9270, y: 182, kind: 'shield' }
             ],
-            checkpoints: [3320, 6140],
-            props: [200, 560, 1020, 1400, 2120, 2460, 3260, 3920, 4680, 5360, 6240, 6920, 7560, 8240]
+            ringLines: [
+                [260, 6, 22, -18, 0],
+                [720, 6, 30, -44, 36, 176],
+                [2460, 6, 24, -20, 0, -64],
+                [2720, 6, 24, -20, 0, -72],
+                [3280, 6, 28, -22, 0],
+                [4540, 6, 30, -44, 36, 224],
+                [5640, 5, 26, -24, 0, 116],
+                [5920, 5, 26, -24, 0, 112],
+                [7680, 6, 24, -20, 0, -128],
+                [8220, 6, 28, -42, 34, -40],
+                [9250, 4, 22, -20, 0, 182],
+                [9460, 4, 22, -20, 0, 168],
+                [10460, 6, 30, -44, 36, 184],
+                [11320, 8, 24, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 1460, y: 176, minX: 1320, maxX: 1600, vx: -1.2 },
+                { type: 'buzzer',  x: 2240, y: -16, minX: 2040, maxX: 2420, vx: -1.3, baseY: -16 },
+                { type: 'motobug', x: 5340, y: 140, minX: 5180, maxX: 5460, vx: -1.3 },
+                { type: 'masher',  x: 5760, y: 240, baseY: 240, timer: 20 },
+                { type: 'motobug', x: 6680, y: 112, minX: 6500, maxX: 6800, vx: -1.3 },
+                { type: 'buzzer',  x: 8040, y: -92, minX: 7820, maxX: 8220, vx: -1.4, baseY: -92 },
+                { type: 'masher',  x: 9380, y: 240, baseY: 240, timer: 24 },
+                { type: 'buzzer',  x: 10240, y: 108, minX: 10040, maxX: 10420, vx: -1.4, baseY: 108 },
+                { type: 'motobug', x: 11780, y: 176, minX: 11640, maxX: 11940, vx: -1.4 }
+            ],
+            checkpoints: [4840, 8520],
+            props: spreadProps(12600, 460)
         },
 
-        // 4. IRON FACTORY ZONE — ACT 2 (Reactor Wing Double Loop)
+        // ---------------------------------------------------------------------
+        // 4. IRON FACTORY ZONE — ACT 2 (Reactor Gauntlet & Twin Steel Loops)
+        // ---------------------------------------------------------------------
         {
             id: 'ifz-2',
             zone: 'IRON FACTORY',
             act: 2,
             theme: 'factory',
-            length: 9800,
-            signpostX: 9250,
-            parTimeSec: 52,
-            parRings: 52,
+            length: 13600,
+            signpostX: 13050,
+            parTimeSec: 65,
+            parRings: 62,
+            minCamY: -310,
+            maxCamY: 150,
+            pitY: 380,
             segments: makeSegments([
-                { end: 640,  kind: 'flat', y: 176 },
-                { end: 1180, kind: 'sin', amp: -42 },
-                { end: 1540, kind: 'gap' },
-                { end: 2140, kind: 'flat', y: 176 },
-                { end: 2940, kind: 'flat', y: 176 }, // Loop 1
-                { end: 3540, kind: 'sin', amp: -48 },
-                { end: 3900, kind: 'gap' },
-                { end: 4540, kind: 'flat', y: 158 },
-                { end: 5140, kind: 'sin', amp: -34 },
-                { end: 5500, kind: 'gap' },
-                { end: 6160, kind: 'flat', y: 176 },
-                { end: 6960, kind: 'flat', y: 176 }, // Loop 2
-                { end: 7620, kind: 'sin', amp: -50 },
-                { end: 7980, kind: 'gap' },
-                { end: 8680, kind: 'sin', amp: -34 },
-                { end: 9800, kind: 'flat', y: 176 }
+                { end: 520,   kind: 'flat', y: 40 },                 // Upper reactor entry
+                { end: 1180,  kind: 'ramp', y1: 40, y2: 230 },       // Steep 190px drop into reactor trench!
+                { end: 2040,  kind: 'flat', y: 230 },                // Loop 1 runway
+                { end: 2280,  kind: 'gap' },                         // High-speed vat leap (240px!)
+                { end: 2940,  kind: 'flat', y: 210 },
+                { end: 3560,  kind: 'gap' },                         // Vertical elevator shaft climb!
+                { end: 4380,  kind: 'flat', y: -48 },                // Sky Gantry (-48!)
+                { end: 4600,  kind: 'gap' },                         // Gantry jump (220px)
+                { end: 5340,  kind: 'ramp', y1: -48, y2: 160 },
+                { end: 5980,  kind: 'gap' },                         // Fast moving-platform vat crossing
+                { end: 6680,  kind: 'ramp', y1: 160, y2: 232 },
+                { end: 7580,  kind: 'flat', y: 232 },                // Loop 2 runway!
+                { end: 8160,  kind: 'ramp', y1: 232, y2: 80 },
+                { end: 8380,  kind: 'gap' },                         // Boost jump (220px)
+                { end: 9240,  kind: 'sin', base: 80, amp: -54 },
+                { end: 9840,  kind: 'gap' },                         // Multi-platform reactor chasm
+                { end: 10680, kind: 'ramp', y1: 88, y2: 196 },
+                { end: 10900, kind: 'gap' },                         // Final vat leap (220px)
+                { end: 11800, kind: 'sin', base: 184, amp: -44 },
+                { end: 13600, kind: 'flat', y: 176 }
             ]),
             loops: [
-                { cx: 2550, cy: 118, r: 58, groundY: 176 },
-                { cx: 6550, cy: 118, r: 58, groundY: 176 }
+                { cx: 1620, cy: 172, r: 58, groundY: 230 },
+                { cx: 7140, cy: 174, r: 58, groundY: 232 }
             ],
             platforms: [
-                { x: 1180, y: 176, w: 360, type: 'bridge' },
-                { x: 3540, y: 176, w: 360, type: 'bridge' },
-                { x: 5140, y: 176, w: 360, type: 'bridge' },
-                { x: 7620, y: 176, w: 360, type: 'bridge' },
-                { x: 820,  y: 94,  w: 160, type: 'ledge' },
-                { x: 1760, y: 104, w: 160, type: 'ledge' },
-                { x: 3140, y: 90,  w: 180, type: 'ledge' },
-                { x: 4160, y: 92,  w: 180, type: 'ledge' },
-                { x: 5740, y: 98,  w: 170, type: 'ledge' },
-                { x: 7220, y: 88,  w: 180, type: 'ledge' },
-                { x: 8280, y: 98,  w: 180, type: 'ledge' }
+                // Vertical elevator shaft (2940..3560) climbing from Y=210 to Y=-48
+                { x: 3000, y: 148, w: 92, type: 'moving', moveAxis: 'y', moveRange: 54, moveSpeed: 0.04, phase: 0 },
+                { x: 3200, y: 54,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 54, moveSpeed: 0.04, phase: 1.8 },
+                { x: 3400, y: -24, w: 96, type: 'moving', moveAxis: 'y', moveRange: 44, moveSpeed: 0.04, phase: 3.4 },
+                // Fast moving catwalks (5340..5980)
+                { x: 5460, y: 158, w: 92, type: 'moving', moveAxis: 'x', moveRange: 75, moveSpeed: 0.042, phase: 0 },
+                { x: 5760, y: 152, w: 92, type: 'moving', moveAxis: 'x', moveRange: 75, moveSpeed: 0.042, phase: 2.8 },
+                // Upper reactor bonus ledges
+                { x: 3860, y: -136, w: 180, type: 'ledge' },
+                // Chasm crossing (9240..9840)
+                { x: 9320, y: 84,  w: 92, type: 'ledge' },
+                { x: 9520, y: 68,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 42, moveSpeed: 0.038, phase: 1.0 },
+                { x: 9700, y: 82,  w: 90, type: 'ledge' }
             ],
-            ringLines: [
-                [240, 6, 22, -16, 0], [840, 6, 24, -94, 0], [1240, 7, 28, -24, 22],
-                [1780, 6, 24, -84, 0], [3160, 7, 24, -98, 0], [3600, 7, 28, -24, 22],
-                [4180, 7, 24, -88, 0], [5200, 7, 28, -24, 22], [5760, 6, 24, -90, 0],
-                [7240, 7, 24, -96, 0], [7680, 7, 28, -24, 22], [8300, 7, 24, -90, 0],
-                [8840, 8, 22, -18, 0]
+            boostPads: [
+                { x: 1240, dir: 1, power: 11.6 },
+                { x: 1980, dir: 1, power: 11.6 },
+                { x: 4320, dir: 1, power: 11.5 },
+                { x: 6760, dir: 1, power: 11.7 },
+                { x: 8100, dir: 1, power: 11.6 },
+                { x: 10620, dir: 1, power: 11.6 },
+                { x: 12180, dir: 1, power: 11.7 }
             ],
-            badniks: [
-                { type: 'motobug', x: 540,  y: 176, minX: 400,  maxX: 620,  vx: -1.2 },
-                { type: 'masher',  x: 1360, y: 215, baseY: 215, timer: 16 },
-                { type: 'buzzer',  x: 1960, y: 100, minX: 1780, maxX: 2120, vx: -1.3, baseY: 100 },
-                { type: 'motobug', x: 3320, y: 176, minX: 3080, maxX: 3500, vx: -1.3 },
-                { type: 'masher',  x: 3720, y: 215, baseY: 215, timer: 28 },
-                { type: 'buzzer',  x: 4440, y: 92,  minX: 4220, maxX: 4620, vx: -1.4, baseY: 92 },
-                { type: 'motobug', x: 4920, y: 176, minX: 4680, maxX: 5100, vx: -1.3 },
-                { type: 'masher',  x: 5320, y: 215, baseY: 215, timer: 22 },
-                { type: 'buzzer',  x: 5980, y: 98,  minX: 5760, maxX: 6140, vx: -1.4, baseY: 98 },
-                { type: 'motobug', x: 7420, y: 176, minX: 7160, maxX: 7580, vx: -1.4 },
-                { type: 'masher',  x: 7800, y: 215, baseY: 215, timer: 20 },
-                { type: 'buzzer',  x: 8560, y: 96,  minX: 8340, maxX: 8740, vx: -1.5, baseY: 96 }
+            spikes: [
+                { x: 2560, count: 3 },
+                { x: 4060, count: 3 },
+                { x: 5040, count: 3 },
+                { x: 6320, count: 3 },
+                { x: 8740, count: 3 },
+                { x: 10240, count: 3 },
+                { x: 11380, count: 3 },
+                { x: 12560, count: 3 }
             ],
             springs: [
-                { x: 760,  power: -9.6, color: '#E82020' },
-                { x: 1700, power: -9.0, color: '#F8D020' },
-                { x: 3080, power: -9.8, color: '#E82020' },
-                { x: 4100, power: -9.4, color: '#E82020' },
-                { x: 5680, power: -9.6, color: '#E82020' },
-                { x: 7160, power: -9.8, color: '#E82020' },
-                { x: 8220, power: -9.4, color: '#F8D020' }
+                { x: 3760, power: -9.8, color: '#E82020' },
+                { x: 7680, power: -9.4, color: '#F8D020' },
+                { x: 11880, power: -9.2, color: '#E82020' }
             ],
             monitors: [
-                { x: 900,  y: 94,  kind: 'shield' },
-                { x: 3220, y: 90,  kind: 'rings' },
-                { x: 4250, y: 92,  kind: 'shield' },
-                { x: 7300, y: 88,  kind: 'rings' },
-                { x: 8360, y: 98,  kind: 'shield' }
+                { x: 3940, y: -136, kind: 'shield' },
+                { x: 9360, y: 84,   kind: 'rings' },
+                { x: 11100, y: 184, kind: 'shield' }
             ],
-            checkpoints: [3020, 6100],
-            props: [180, 560, 1020, 1680, 2120, 3060, 4040, 4740, 5640, 6140, 7080, 8160, 8860]
+            ringLines: [
+                [180, 6, 24, -18, 0],
+                [760, 6, 28, -22, 0],
+                [2040, 6, 32, -46, 38, 224],
+                [3880, 6, 24, -20, 0, -136],
+                [4380, 6, 30, -44, 34, -48],
+                [5480, 5, 24, -24, 0, 156],
+                [5780, 5, 24, -24, 0, 150],
+                [8160, 6, 30, -44, 36, 80],
+                [9340, 4, 22, -20, 0, 84],
+                [9720, 4, 22, -20, 0, 82],
+                [10680, 6, 30, -44, 36, 196],
+                [12280, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 2740, y: 210, minX: 2600, maxX: 2900, vx: -1.3 },
+                { type: 'buzzer',  x: 4180, y: -98, minX: 3960, maxX: 4340, vx: -1.4, baseY: -98 },
+                { type: 'masher',  x: 5620, y: 245, baseY: 245, timer: 18 },
+                { type: 'motobug', x: 6520, y: 196, minX: 6360, maxX: 6660, vx: -1.4 },
+                { type: 'buzzer',  x: 8960, y: 12,  minX: 8740, maxX: 9180, vx: -1.5, baseY: 12 },
+                { type: 'masher',  x: 9520, y: 245, baseY: 245, timer: 22 },
+                { type: 'motobug', x: 10460, y: 164, minX: 10280, maxX: 10620, vx: -1.4 },
+                { type: 'buzzer',  x: 11600, y: 98, minX: 11380, maxX: 11780, vx: -1.5, baseY: 98 },
+                { type: 'motobug', x: 12760, y: 176, minX: 12600, maxX: 12920, vx: -1.4 }
+            ],
+            checkpoints: [4720, 8520],
+            props: spreadProps(13600, 480)
         },
 
-        // 5. LAVA CAVERN ZONE — ACT 1 (Molten Chasms & Obsidian Ridges)
+        // ---------------------------------------------------------------------
+        // 5. LAVA CAVERN ZONE — ACT 1 (Obsidian Stepping Pillars & Lava Chasms)
+        // ---------------------------------------------------------------------
         {
             id: 'lcz-1',
             zone: 'LAVA CAVERN',
             act: 1,
             theme: 'lava',
-            length: 9200,
-            signpostX: 8650,
-            parTimeSec: 50,
-            parRings: 48,
+            length: 12800,
+            signpostX: 12250,
+            parTimeSec: 62,
+            parRings: 55,
+            minCamY: -300,
+            maxCamY: 150,
+            pitY: 370,
             segments: makeSegments([
-                { end: 640,  kind: 'flat', y: 176 },
-                { end: 1160, kind: 'sin', amp: -44 },
-                { end: 1500, kind: 'gap' },
-                { end: 2040, kind: 'sin', amp: -34 },
-                { end: 2540, kind: 'flat', y: 176 },
-                { end: 3340, kind: 'flat', y: 176 }, // Obsidian Loop
-                { end: 3860, kind: 'sin', amp: -52 },
-                { end: 4220, kind: 'gap' },
-                { end: 4880, kind: 'sin', amp: -38 },
-                { end: 5340, kind: 'sin', amp: 14 },
-                { end: 5700, kind: 'gap' },
-                { end: 6440, kind: 'sin', amp: -48 },
-                { end: 7160, kind: 'sin', amp: -30 },
-                { end: 7500, kind: 'gap' },
-                { end: 8160, kind: 'sin', amp: -34 },
-                { end: 9200, kind: 'flat', y: 176 }
+                { end: 640,   kind: 'flat', y: 84 },                 // High volcanic rim!
+                { end: 1320,  kind: 'gap' },                         // 3 basalt pillars over open lava!
+                { end: 2120,  kind: 'ramp', y1: 84, y2: 226 },       // 142px volcanic chute dive!
+                { end: 2980,  kind: 'flat', y: 226 },                // Obsidian Loop runway
+                { end: 3220,  kind: 'gap' },                         // Boost jump over lava river (240px!)
+                { end: 3980,  kind: 'ramp', y1: 210, y2: 64 },       // Steep climb
+                { end: 4160,  kind: 'gap' },                         // Open lava fissure (180px)
+                { end: 4920,  kind: 'sin', base: 64, amp: -46 },
+                { end: 5560,  kind: 'gap' },                         // Moving magma rafts over wide lava lake!
+                { end: 6320,  kind: 'ramp', y1: 72, y2: -56 },       // Climb to obsidian spire ridge!
+                { end: 7160,  kind: 'flat', y: -56 },                // High volcanic ridge
+                { end: 7360,  kind: 'gap' },                         // High-altitude fissure jump (200px)
+                { end: 8140,  kind: 'ramp', y1: -56, y2: 210 },      // Massive 266px plunge!!
+                { end: 8820,  kind: 'sin', base: 210, amp: -48 },
+                { end: 9440,  kind: 'gap' },                         // Lava stepping stones + Masher
+                { end: 10260, kind: 'ramp', y1: 180, y2: 96 },
+                { end: 10480, kind: 'gap' },                         // Boost lava jump (220px)
+                { end: 11360, kind: 'ramp', y1: 96, y2: 176 },
+                { end: 12800, kind: 'flat', y: 176 }
             ]),
-            loops: [{ cx: 2950, cy: 118, r: 58, groundY: 176 }],
+            loops: [{ cx: 2560, cy: 168, r: 58, groundY: 226 }],
             platforms: [
-                { x: 1160, y: 176, w: 340, type: 'bridge' },
-                { x: 3860, y: 176, w: 360, type: 'bridge' },
-                { x: 5340, y: 176, w: 360, type: 'bridge' },
-                { x: 7160, y: 176, w: 340, type: 'bridge' },
-                { x: 800,  y: 96,  w: 150, type: 'ledge' },
-                { x: 1720, y: 104, w: 160, type: 'ledge' },
-                { x: 3480, y: 88,  w: 170, type: 'ledge' },
-                { x: 4520, y: 94,  w: 170, type: 'ledge' },
-                { x: 6020, y: 90,  w: 180, type: 'ledge' },
-                { x: 6780, y: 102, w: 160, type: 'ledge' }
+                // 3 volcanic stepping pillars over opening lava pit (640..1320)
+                { x: 720,  y: 92,  w: 88, type: 'ledge' },
+                { x: 930,  y: 78,  w: 88, type: 'ledge' },
+                { x: 1140, y: 88,  w: 92, type: 'ledge' },
+                // Moving magma rafts over 4920..5560
+                { x: 5040, y: 78,  w: 94, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.036, phase: 0 },
+                { x: 5340, y: 66,  w: 94, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.036, phase: 2.9 },
+                // Upper obsidian High Road above 6320..7160
+                { x: 6520, y: -144, w: 180, type: 'ledge' },
+                { x: 6820, y: -152, w: 190, type: 'ledge' },
+                // Stepping pillars over 8820..9440
+                { x: 8900, y: 194, w: 92, type: 'ledge' },
+                { x: 9100, y: 176, w: 92, type: 'moving', moveAxis: 'y', moveRange: 38, moveSpeed: 0.038, phase: 0.5 },
+                { x: 9290, y: 184, w: 92, type: 'ledge' }
             ],
-            ringLines: [
-                [240, 6, 22, -16, 0], [820, 6, 24, -92, 0], [1220, 6, 30, -24, 24],
-                [1740, 6, 24, -84, 0], [3500, 6, 24, -98, 0], [3920, 6, 32, -26, 24],
-                [4540, 6, 24, -94, 0], [5400, 6, 32, -26, 24], [6040, 7, 24, -96, 0],
-                [6800, 6, 24, -88, 0], [7220, 6, 30, -24, 22], [7860, 8, 22, -18, 18]
+            boostPads: [
+                { x: 2180, dir: 1, power: 11.6 },
+                { x: 2920, dir: 1, power: 11.6 },
+                { x: 7100, dir: 1, power: 11.5 },
+                { x: 10200, dir: 1, power: 11.6 },
+                { x: 11460, dir: 1, power: 11.6 }
             ],
-            badniks: [
-                { type: 'motobug', x: 540,  y: 176, minX: 400,  maxX: 620,  vx: -1.2 },
-                { type: 'masher',  x: 1330, y: 215, baseY: 215, timer: 18 },
-                { type: 'buzzer',  x: 1960, y: 102, minX: 1760, maxX: 2120, vx: -1.4, baseY: 102 },
-                { type: 'motobug', x: 2420, y: 176, minX: 2220, maxX: 2540, vx: -1.2 },
-                { type: 'buzzer',  x: 3720, y: 94,  minX: 3520, maxX: 3840, vx: -1.4, baseY: 94 },
-                { type: 'masher',  x: 4040, y: 215, baseY: 215, timer: 26 },
-                { type: 'motobug', x: 4820, y: 176, minX: 4600, maxX: 4980, vx: -1.3 },
-                { type: 'masher',  x: 5520, y: 215, baseY: 215, timer: 20 },
-                { type: 'buzzer',  x: 6280, y: 94,  minX: 6060, maxX: 6420, vx: -1.4, baseY: 94 },
-                { type: 'masher',  x: 7330, y: 215, baseY: 215, timer: 28 },
-                { type: 'motobug', x: 8040, y: 176, minX: 7780, maxX: 8220, vx: -1.4 }
+            spikes: [
+                { x: 1680, count: 3 },
+                { x: 3580, count: 3 },
+                { x: 4580, count: 3 },
+                { x: 6760, count: 3 },
+                { x: 8480, count: 3 },
+                { x: 9820, count: 3 },
+                { x: 11800, count: 3 }
             ],
             springs: [
-                { x: 740,  power: -9.6, color: '#E82020' },
-                { x: 1660, power: -9.0, color: '#F8D020' },
-                { x: 3420, power: -9.8, color: '#E82020' },
-                { x: 4460, power: -9.6, color: '#E82020' },
-                { x: 5960, power: -9.8, color: '#E82020' },
-                { x: 6720, power: -9.2, color: '#F8D020' }
+                { x: 6440, power: -9.8, color: '#E82020' },
+                { x: 8220, power: -9.2, color: '#F8D020' }
             ],
             monitors: [
-                { x: 870,  y: 96,  kind: 'shield' },
-                { x: 1800, y: 104, kind: 'rings' },
-                { x: 4600, y: 94,  kind: 'shield' },
-                { x: 6100, y: 90,  kind: 'rings' }
+                { x: 960,  y: 78,   kind: 'rings' },
+                { x: 6900, y: -152, kind: 'shield' },
+                { x: 8940, y: 194,  kind: 'shield' }
             ],
-            checkpoints: [3400, 5820],
-            props: [200, 520, 960, 1620, 2220, 3360, 4340, 5040, 5860, 6560, 7680, 8320]
+            ringLines: [
+                [220, 6, 22, -18, 0],
+                [740, 3, 24, -22, 0, 92],
+                [950, 3, 24, -22, 0, 78],
+                [1160, 3, 24, -22, 0, 88],
+                [2980, 6, 32, -46, 38, 224],
+                [3980, 5, 28, -42, 34, 64],
+                [5060, 5, 24, -24, 0, 76],
+                [5360, 5, 24, -24, 0, 64],
+                [6540, 6, 24, -20, 0, -144],
+                [6840, 6, 24, -20, 0, -152],
+                [7640, 7, 28, -24, 0],
+                [8920, 4, 22, -20, 0, 194],
+                [10260, 6, 30, -44, 36, 96],
+                [11560, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'masher',  x: 1050, y: 245, baseY: 245, timer: 18 },
+                { type: 'motobug', x: 3800, y: 112, minX: 3640, maxX: 3940, vx: -1.3 },
+                { type: 'buzzer',  x: 4740, y: 4,   minX: 4520, maxX: 4900, vx: -1.4, baseY: 4 },
+                { type: 'masher',  x: 5220, y: 245, baseY: 245, timer: 22 },
+                { type: 'motobug', x: 6960, y: -56, minX: 6780, maxX: 7080, vx: -1.4 },
+                { type: 'buzzer',  x: 8660, y: 120, minX: 8440, maxX: 8800, vx: -1.4, baseY: 120 },
+                { type: 'masher',  x: 9120, y: 245, baseY: 245, timer: 20 },
+                { type: 'motobug', x: 10020, y: 120, minX: 9860, maxX: 10180, vx: -1.4 },
+                { type: 'motobug', x: 11980, y: 176, minX: 11840, maxX: 12120, vx: -1.4 }
+            ],
+            checkpoints: [3360, 7480],
+            props: spreadProps(12800, 460)
         },
 
-        // 6. LAVA CAVERN ZONE — ACT 2 (Volcanic Core Double Loop)
+        // ---------------------------------------------------------------------
+        // 6. LAVA CAVERN ZONE — ACT 2 (Volcanic Core Double Loop & Huge Swings)
+        // ---------------------------------------------------------------------
         {
             id: 'lcz-2',
             zone: 'LAVA CAVERN',
             act: 2,
             theme: 'lava',
-            length: 9800,
-            signpostX: 9250,
-            parTimeSec: 54,
-            parRings: 54,
+            length: 13800,
+            signpostX: 13250,
+            parTimeSec: 68,
+            parRings: 64,
+            minCamY: -320,
+            maxCamY: 155,
+            pitY: 380,
             segments: makeSegments([
-                { end: 580,  kind: 'flat', y: 176 },
-                { end: 1120, kind: 'sin', amp: -48 },
-                { end: 1480, kind: 'gap' },
-                { end: 2240, kind: 'sin', amp: -34 },
-                { end: 3040, kind: 'flat', y: 176 }, // Loop 1
-                { end: 3620, kind: 'sin', amp: -52 },
-                { end: 3980, kind: 'gap' },
-                { end: 4660, kind: 'sin', amp: -40 },
-                { end: 5020, kind: 'gap' },
-                { end: 5680, kind: 'sin', amp: -44 },
-                { end: 6260, kind: 'flat', y: 176 },
-                { end: 7060, kind: 'flat', y: 176 }, // Loop 2
-                { end: 7720, kind: 'sin', amp: -52 },
-                { end: 8080, kind: 'gap' },
-                { end: 8780, kind: 'sin', amp: -38 },
-                { end: 9800, kind: 'flat', y: 176 }
+                { end: 520,   kind: 'flat', y: 20 },                 // High volcano rim
+                { end: 1260,  kind: 'ramp', y1: 20, y2: 232 },       // 212px volcanic chute!
+                { end: 2140,  kind: 'flat', y: 232 },                // Loop 1!
+                { end: 2380,  kind: 'gap' },                         // Boost jump over magma (240px)
+                { end: 3120,  kind: 'sin', base: 212, amp: -52 },
+                { end: 3820,  kind: 'gap' },                         // Vertical lava-lift ascent!
+                { end: 4680,  kind: 'flat', y: -64 },                // Sky Obsidian Ridge (-64!)
+                { end: 4900,  kind: 'gap' },                         // High fissure jump (220px)
+                { end: 5720,  kind: 'ramp', y1: -64, y2: 148 },
+                { end: 6400,  kind: 'gap' },                         // Fast moving magma rafts!
+                { end: 7020,  kind: 'ramp', y1: 148, y2: 232 },
+                { end: 7940,  kind: 'flat', y: 232 },                // Loop 2!
+                { end: 8560,  kind: 'ramp', y1: 232, y2: 72 },
+                { end: 8780,  kind: 'gap' },                         // Boost fissure jump (220px)
+                { end: 9660,  kind: 'sin', base: 72, amp: -56 },
+                { end: 10320, kind: 'gap' },                         // Stepping pillars + moving raft
+                { end: 11180, kind: 'ramp', y1: 88, y2: 204 },
+                { end: 11400, kind: 'gap' },                         // Final magma boost leap (220px)
+                { end: 12280, kind: 'sin', base: 184, amp: -48 },
+                { end: 13800, kind: 'flat', y: 176 }
             ]),
             loops: [
-                { cx: 2650, cy: 118, r: 58, groundY: 176 },
-                { cx: 6650, cy: 118, r: 58, groundY: 176 }
+                { cx: 1700, cy: 174, r: 58, groundY: 232 },
+                { cx: 7480, cy: 174, r: 58, groundY: 232 }
             ],
             platforms: [
-                { x: 1120, y: 176, w: 360, type: 'bridge' },
-                { x: 3620, y: 176, w: 360, type: 'bridge' },
-                { x: 4660, y: 176, w: 360, type: 'bridge' },
-                { x: 7720, y: 176, w: 360, type: 'bridge' },
-                { x: 760,  y: 92,  w: 160, type: 'ledge' },
-                { x: 1780, y: 100, w: 160, type: 'ledge' },
-                { x: 3220, y: 88,  w: 180, type: 'ledge' },
-                { x: 4220, y: 94,  w: 170, type: 'ledge' },
-                { x: 5280, y: 92,  w: 180, type: 'ledge' },
-                { x: 7300, y: 86,  w: 180, type: 'ledge' },
-                { x: 8340, y: 96,  w: 180, type: 'ledge' }
+                // Vertical lava-lifts (3120..3820) climbing Y=212 -> Y=-64
+                { x: 3200, y: 144, w: 92, type: 'moving', moveAxis: 'y', moveRange: 56, moveSpeed: 0.042, phase: 0 },
+                { x: 3420, y: 44,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 56, moveSpeed: 0.042, phase: 1.9 },
+                { x: 3640, y: -38, w: 94, type: 'moving', moveAxis: 'y', moveRange: 44, moveSpeed: 0.042, phase: 3.5 },
+                // Fast moving magma rafts (5720..6400)
+                { x: 5840, y: 148, w: 92, type: 'moving', moveAxis: 'x', moveRange: 78, moveSpeed: 0.044, phase: 0 },
+                { x: 6160, y: 142, w: 92, type: 'moving', moveAxis: 'x', moveRange: 78, moveSpeed: 0.044, phase: 2.8 },
+                // Sky bonus ledges
+                { x: 4100, y: -152, w: 180, type: 'ledge' },
+                // Lava crossing (9660..10320)
+                { x: 9740, y: 78,  w: 88, type: 'ledge' },
+                { x: 9950, y: 66,  w: 92, type: 'moving', moveAxis: 'x', moveRange: 64, moveSpeed: 0.042, phase: 0.8 },
+                { x: 10180, y: 82, w: 88, type: 'ledge' }
             ],
-            ringLines: [
-                [220, 6, 22, -16, 0], [780, 6, 24, -96, 0], [1180, 7, 28, -26, 24],
-                [1800, 6, 24, -88, 0], [3240, 7, 24, -98, 0], [3680, 7, 28, -26, 24],
-                [4240, 6, 24, -94, 0], [4720, 7, 28, -26, 24], [5300, 7, 24, -94, 0],
-                [7320, 7, 24, -98, 0], [7780, 7, 28, -26, 24], [8360, 7, 24, -90, 0],
-                [8880, 8, 22, -18, 0]
+            boostPads: [
+                { x: 1320, dir: 1, power: 11.7 },
+                { x: 2080, dir: 1, power: 11.7 },
+                { x: 4620, dir: 1, power: 11.6 },
+                { x: 7080, dir: 1, power: 11.8 },
+                { x: 8500, dir: 1, power: 11.7 },
+                { x: 11120, dir: 1, power: 11.7 },
+                { x: 12460, dir: 1, power: 11.8 }
             ],
-            badniks: [
-                { type: 'motobug', x: 500,  y: 176, minX: 360,  maxX: 570,  vx: -1.3 },
-                { type: 'masher',  x: 1300, y: 215, baseY: 215, timer: 16 },
-                { type: 'buzzer',  x: 2040, y: 98,  minX: 1820, maxX: 2220, vx: -1.4, baseY: 98 },
-                { type: 'motobug', x: 3420, y: 176, minX: 3180, maxX: 3600, vx: -1.4 },
-                { type: 'masher',  x: 3800, y: 215, baseY: 215, timer: 24 },
-                { type: 'buzzer',  x: 4440, y: 94,  minX: 4220, maxX: 4620, vx: -1.5, baseY: 94 },
-                { type: 'masher',  x: 4840, y: 215, baseY: 215, timer: 20 },
-                { type: 'motobug', x: 5520, y: 176, minX: 5280, maxX: 5660, vx: -1.4 },
-                { type: 'buzzer',  x: 6040, y: 98,  minX: 5820, maxX: 6220, vx: -1.5, baseY: 98 },
-                { type: 'motobug', x: 7520, y: 176, minX: 7260, maxX: 7700, vx: -1.4 },
-                { type: 'masher',  x: 7900, y: 215, baseY: 215, timer: 22 },
-                { type: 'buzzer',  x: 8620, y: 94,  minX: 8400, maxX: 8820, vx: -1.5, baseY: 94 }
+            spikes: [
+                { x: 2740, count: 3 },
+                { x: 4320, count: 3 },
+                { x: 5340, count: 3 },
+                { x: 6740, count: 3 },
+                { x: 9160, count: 3 },
+                { x: 10680, count: 3 },
+                { x: 11780, count: 3 },
+                { x: 12800, count: 3 }
             ],
             springs: [
-                { x: 700,  power: -9.8, color: '#E82020' },
-                { x: 1720, power: -9.2, color: '#F8D020' },
-                { x: 3160, power: -9.8, color: '#E82020' },
-                { x: 4160, power: -9.6, color: '#E82020' },
-                { x: 5220, power: -9.8, color: '#E82020' },
-                { x: 7240, power: -9.8, color: '#E82020' },
-                { x: 8280, power: -9.4, color: '#F8D020' }
+                { x: 4000, power: -9.8, color: '#E82020' },
+                { x: 8040, power: -9.4, color: '#F8D020' }
             ],
             monitors: [
-                { x: 840,  y: 92,  kind: 'shield' },
-                { x: 3300, y: 88,  kind: 'rings' },
-                { x: 5360, y: 92,  kind: 'shield' },
-                { x: 7380, y: 86,  kind: 'rings' },
-                { x: 8420, y: 96,  kind: 'shield' }
+                { x: 4180, y: -152, kind: 'shield' },
+                { x: 9780, y: 78,   kind: 'rings' },
+                { x: 11580, y: 184, kind: 'shield' }
             ],
-            checkpoints: [3120, 6220],
-            props: [180, 500, 940, 1660, 2140, 3140, 4120, 5140, 5880, 7180, 8240, 8920]
+            ringLines: [
+                [180, 6, 24, -18, 0],
+                [800, 7, 28, -22, 0],
+                [2140, 6, 32, -46, 38, 224],
+                [4120, 6, 24, -20, 0, -152],
+                [4680, 6, 30, -44, 34, -64],
+                [5860, 5, 24, -24, 0, 146],
+                [6180, 5, 24, -24, 0, 140],
+                [8560, 6, 30, -44, 36, 72],
+                [9760, 4, 22, -20, 0, 78],
+                [10200, 4, 22, -20, 0, 82],
+                [11180, 6, 30, -44, 36, 204],
+                [12560, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 2940, y: 190, minX: 2780, maxX: 3080, vx: -1.4 },
+                { type: 'buzzer',  x: 4460, y: -112, minX: 4220, maxX: 4620, vx: -1.5, baseY: -112 },
+                { type: 'masher',  x: 6020, y: 245, baseY: 245, timer: 16 },
+                { type: 'motobug', x: 6900, y: 212, minX: 6760, maxX: 7000, vx: -1.4 },
+                { type: 'buzzer',  x: 9380, y: 8,   minX: 9160, maxX: 9600, vx: -1.5, baseY: 8 },
+                { type: 'masher',  x: 9980, y: 245, baseY: 245, timer: 20 },
+                { type: 'motobug', x: 10940, y: 180, minX: 10720, maxX: 11080, vx: -1.5 },
+                { type: 'buzzer',  x: 12040, y: 98, minX: 11820, maxX: 12240, vx: -1.6, baseY: 98 },
+                { type: 'motobug', x: 12980, y: 176, minX: 12840, maxX: 13140, vx: -1.5 }
+            ],
+            checkpoints: [5020, 8920],
+            props: spreadProps(13800, 480)
         },
 
-        // 7. BLAZING JUNGLE ZONE — ACT 1 (Wildfire Jungle Escape!)
+        // ---------------------------------------------------------------------
+        // 7. BLAZING JUNGLE ZONE — ACT 1 (Wildfire Canopy Escape & High Roads)
+        // ---------------------------------------------------------------------
         {
             id: 'bjz-1',
             zone: 'BLAZING JUNGLE',
             act: 1,
             theme: 'jungle_fire',
-            length: 9400,
-            signpostX: 8850,
-            parTimeSec: 52,
-            parRings: 50,
+            length: 13200,
+            signpostX: 12650,
+            parTimeSec: 64,
+            parRings: 60,
+            minCamY: -310,
+            maxCamY: 150,
+            pitY: 375,
             segments: makeSegments([
-                { end: 640,  kind: 'flat', y: 176 },
-                { end: 1220, kind: 'sin', amp: -46 },
-                { end: 1560, kind: 'gap' },
-                { end: 2340, kind: 'sin', amp: -34 },
-                { end: 3140, kind: 'flat', y: 176 }, // Blazing Loop
-                { end: 3740, kind: 'sin', amp: -50 },
-                { end: 4160, kind: 'sin', amp: 18 },
-                { end: 4520, kind: 'gap' },
-                { end: 5260, kind: 'sin', amp: -44 },
-                { end: 5860, kind: 'flat', y: 176 },
-                { end: 6220, kind: 'gap' },
-                { end: 6960, kind: 'sin', amp: -52 },
-                { end: 7660, kind: 'sin', amp: -32 },
-                { end: 8280, kind: 'sin', amp: -38 },
-                { end: 9400, kind: 'flat', y: 176 }
+                { end: 620,   kind: 'flat', y: 164 },
+                { end: 1260,  kind: 'ramp', y1: 164, y2: 36 },       // Fast climb into burning canopy!
+                { end: 1460,  kind: 'gap' },                         // Flaming ravine jump (200px)
+                { end: 2180,  kind: 'ramp', y1: 36, y2: 220 },       // 184px wildfire dive!
+                { end: 3060,  kind: 'flat', y: 220 },                // Blazing Loop!
+                { end: 3300,  kind: 'gap' },                         // Boost jump over fire river (240px!)
+                { end: 4060,  kind: 'sin', base: 196, amp: -54 },
+                { end: 4720,  kind: 'gap' },                         // Moving vine-rafts over fire river!
+                { end: 5480,  kind: 'ramp', y1: 160, y2: -52 },      // Towering temple ascent!
+                { end: 6420,  kind: 'flat', y: -52 },                // Burning Treetop High Road!
+                { end: 6620,  kind: 'gap' },                         // Treetop leap (200px)
+                { end: 7440,  kind: 'ramp', y1: -52, y2: 212 },      // 264px rollercoaster plunge!
+                { end: 8160,  kind: 'sin', base: 212, amp: -50 },
+                { end: 8780,  kind: 'gap' },                         // Charred temple pillars over river
+                { end: 9620,  kind: 'ramp', y1: 184, y2: 64 },
+                { end: 9840,  kind: 'gap' },                         // Boost chasm (220px)
+                { end: 10680, kind: 'sin', base: 64, amp: -44 },
+                { end: 11520, kind: 'ramp', y1: 64, y2: 176 },       // Blazing downhill finale!
+                { end: 13200, kind: 'flat', y: 176 }
             ]),
-            loops: [{ cx: 2750, cy: 118, r: 58, groundY: 176 }],
+            loops: [{ cx: 2640, cy: 162, r: 58, groundY: 220 }],
             platforms: [
-                { x: 1220, y: 176, w: 340, type: 'bridge' },
-                { x: 4160, y: 176, w: 360, type: 'bridge' },
-                { x: 5860, y: 176, w: 360, type: 'bridge' },
-                { x: 840,  y: 94,  w: 160, type: 'ledge' },
-                { x: 1860, y: 104, w: 160, type: 'ledge' },
-                { x: 3340, y: 88,  w: 180, type: 'ledge' },
-                { x: 4820, y: 94,  w: 170, type: 'ledge' },
-                { x: 6480, y: 88,  w: 190, type: 'ledge' },
-                { x: 7260, y: 100, w: 170, type: 'ledge' },
-                { x: 7940, y: 94,  w: 160, type: 'ledge' }
+                // Moving vine-timber rafts over 4060..4720
+                { x: 4180, y: 176, w: 94, type: 'moving', moveAxis: 'x', moveRange: 74, moveSpeed: 0.04, phase: 0 },
+                { x: 4500, y: 164, w: 94, type: 'moving', moveAxis: 'x', moveRange: 74, moveSpeed: 0.04, phase: 2.8 },
+                // Sky Canopy High Road above 5480..6620
+                { x: 5720, y: -144, w: 180, type: 'ledge' },
+                { x: 6040, y: -156, w: 190, type: 'ledge' },
+                { x: 6360, y: -138, w: 180, type: 'ledge' },
+                // Temple pillars over 8160..8780
+                { x: 8240, y: 194, w: 92, type: 'ledge' },
+                { x: 8440, y: 176, w: 92, type: 'moving', moveAxis: 'y', moveRange: 40, moveSpeed: 0.04, phase: 0.6 },
+                { x: 8630, y: 184, w: 92, type: 'ledge' },
+                // Final high route
+                { x: 10840, y: -24, w: 180, type: 'ledge' }
             ],
-            ringLines: [
-                [240, 6, 22, -16, 0], [860, 6, 24, -94, 0], [1280, 6, 30, -24, 24],
-                [1880, 6, 24, -84, 0], [3360, 7, 24, -98, 0], [4220, 7, 28, -24, 22],
-                [4840, 6, 24, -94, 0], [5460, 7, 22, -18, 0], [5920, 7, 28, -24, 22],
-                [6500, 7, 24, -98, 0], [7280, 6, 24, -90, 0], [7960, 6, 24, -92, 0],
-                [8480, 8, 22, -18, 0]
+            boostPads: [
+                { x: 1190, dir: 1, power: 11.4 },
+                { x: 2240, dir: 1, power: 11.7 },
+                { x: 3000, dir: 1, power: 11.7 },
+                { x: 6350, dir: 1, power: 11.6 },
+                { x: 9560, dir: 1, power: 11.7 },
+                { x: 11680, dir: 1, power: 11.8 }
             ],
-            badniks: [
-                { type: 'motobug', x: 540,  y: 176, minX: 400,  maxX: 620,  vx: -1.3 },
-                { type: 'buzzer',  x: 1060, y: 98,  minX: 880,  maxX: 1200, vx: -1.4, baseY: 98 },
-                { type: 'masher',  x: 1390, y: 215, baseY: 215, timer: 18 },
-                { type: 'motobug', x: 2140, y: 176, minX: 1920, maxX: 2320, vx: -1.3 },
-                { type: 'buzzer',  x: 3620, y: 94,  minX: 3400, maxX: 3780, vx: -1.5, baseY: 94 },
-                { type: 'masher',  x: 4340, y: 215, baseY: 215, timer: 24 },
-                { type: 'motobug', x: 5120, y: 176, minX: 4880, maxX: 5240, vx: -1.4 },
-                { type: 'buzzer',  x: 5620, y: 100, minX: 5420, maxX: 5820, vx: -1.5, baseY: 100 },
-                { type: 'masher',  x: 6040, y: 215, baseY: 215, timer: 20 },
-                { type: 'motobug', x: 6820, y: 176, minX: 6580, maxX: 6960, vx: -1.4 },
-                { type: 'buzzer',  x: 7580, y: 96,  minX: 7360, maxX: 7740, vx: -1.5, baseY: 96 },
-                { type: 'motobug', x: 8340, y: 176, minX: 8080, maxX: 8500, vx: -1.5 }
+            spikes: [
+                { x: 1780, count: 3 },
+                { x: 3640, count: 3 },
+                { x: 5960, count: 3 },
+                { x: 7780, count: 3 },
+                { x: 9180, count: 3 },
+                { x: 10280, count: 3 },
+                { x: 12080, count: 3 }
             ],
             springs: [
-                { x: 780,  power: -9.8, color: '#E82020' },
-                { x: 1800, power: -9.2, color: '#F8D020' },
-                { x: 3280, power: -9.8, color: '#E82020' },
-                { x: 4760, power: -9.6, color: '#E82020' },
-                { x: 6420, power: -9.8, color: '#E82020' },
-                { x: 7200, power: -9.4, color: '#F8D020' },
-                { x: 7880, power: -9.6, color: '#E82020' }
+                { x: 5640, power: -9.8, color: '#E82020' },
+                { x: 7520, power: -9.2, color: '#F8D020' },
+                { x: 10760, power: -9.6, color: '#E82020' }
             ],
             monitors: [
-                { x: 920,  y: 94,  kind: 'shield' },
-                { x: 1940, y: 104, kind: 'rings' },
-                { x: 4900, y: 94,  kind: 'shield' },
-                { x: 6580, y: 88,  kind: 'rings' }
+                { x: 6120, y: -156, kind: 'shield' },
+                { x: 8280, y: 194,  kind: 'rings' },
+                { x: 10920, y: -24, kind: 'shield' }
             ],
-            checkpoints: [3220, 6320],
-            props: [180, 480, 960, 1700, 2180, 3220, 3860, 4680, 5360, 6360, 7040, 7740, 8440]
+            ringLines: [
+                [220, 6, 22, -18, 0],
+                [1260, 6, 28, -42, 34, 36],
+                [3060, 6, 32, -46, 38, 220],
+                [4200, 5, 24, -24, 0, 174],
+                [4520, 5, 24, -24, 0, 162],
+                [5740, 6, 24, -20, 0, -144],
+                [6060, 7, 24, -20, 0, -156],
+                [6920, 7, 28, -24, 0],
+                [8260, 4, 22, -20, 0, 194],
+                [9620, 6, 30, -44, 36, 64],
+                [10860, 6, 24, -20, 0, -24],
+                [11800, 8, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 500,  y: 164, minX: 360,  maxX: 600,  vx: -1.3 },
+                { type: 'buzzer',  x: 3860, y: 112, minX: 3660, maxX: 4040, vx: -1.5, baseY: 112 },
+                { type: 'masher',  x: 4360, y: 245, baseY: 245, timer: 18 },
+                { type: 'motobug', x: 6180, y: -52, minX: 6000, maxX: 6340, vx: -1.4 },
+                { type: 'buzzer',  x: 7960, y: 124, minX: 7740, maxX: 8140, vx: -1.5, baseY: 124 },
+                { type: 'masher',  x: 8460, y: 245, baseY: 245, timer: 20 },
+                { type: 'motobug', x: 9380, y: 108, minX: 9220, maxX: 9540, vx: -1.5 },
+                { type: 'buzzer',  x: 10500, y: -8, minX: 10280, maxX: 10660, vx: -1.5, baseY: -8 },
+                { type: 'motobug', x: 12280, y: 176, minX: 12120, maxX: 12460, vx: -1.5 }
+            ],
+            checkpoints: [3440, 7560],
+            props: spreadProps(13200, 460)
         },
 
-        // 8. BLAZING JUNGLE ZONE — ACT 2 (Grand Finale Inferno!)
+        // ---------------------------------------------------------------------
+        // 8. BLAZING JUNGLE ZONE — ACT 2 (Grand Finale Speedway!)
+        // ---------------------------------------------------------------------
         {
             id: 'bjz-2',
             zone: 'BLAZING JUNGLE',
             act: 2,
             theme: 'jungle_fire',
-            length: 10200,
-            signpostX: 9650,
-            parTimeSec: 58,
-            parRings: 58,
+            length: 14600,
+            signpostX: 14050,
+            parTimeSec: 72,
+            parRings: 70,
+            minCamY: -330,
+            maxCamY: 155,
+            pitY: 385,
             segments: makeSegments([
-                { end: 560,  kind: 'flat', y: 176 },
-                { end: 1140, kind: 'sin', amp: -50 },
-                { end: 1500, kind: 'gap' },
-                { end: 2140, kind: 'sin', amp: -36 },
-                { end: 2940, kind: 'flat', y: 176 }, // Loop 1
-                { end: 3580, kind: 'sin', amp: -54 },
-                { end: 3940, kind: 'gap' },
-                { end: 4620, kind: 'sin', amp: -42 },
-                { end: 5120, kind: 'sin', amp: 16 },
-                { end: 5480, kind: 'gap' },
-                { end: 6440, kind: 'sin', amp: -46 },
-                { end: 7260, kind: 'flat', y: 176 }, // Loop 2
-                { end: 7920, kind: 'sin', amp: -54 },
-                { end: 8280, kind: 'gap' },
-                { end: 9040, kind: 'sin', amp: -42 },
-                { end: 10200, kind: 'flat', y: 176 }
+                { end: 520,   kind: 'flat', y: 16 },                 // High cliff start!
+                { end: 1280,  kind: 'ramp', y1: 16, y2: 232 },       // 216px opening plunge!
+                { end: 2180,  kind: 'flat', y: 232 },                // Loop 1!
+                { end: 2440,  kind: 'gap' },                         // Blazing boost leap (260px!)
+                { end: 3180,  kind: 'sin', base: 204, amp: -54 },
+                { end: 3920,  kind: 'gap' },                         // Vertical ascent over inferno chasm!
+                { end: 4860,  kind: 'flat', y: -76 },                // Sky Canopy Speedway (-76!)
+                { end: 5100,  kind: 'gap' },                         // High-speed canopy leap (240px)
+                { end: 5960,  kind: 'ramp', y1: -76, y2: 148 },
+                { end: 6660,  kind: 'gap' },                         // Fast moving-raft inferno crossing
+                { end: 7280,  kind: 'ramp', y1: 148, y2: 232 },
+                { end: 8200,  kind: 'flat', y: 232 },                // Loop 2!
+                { end: 8820,  kind: 'ramp', y1: 232, y2: 60 },
+                { end: 9060,  kind: 'gap' },                         // Boost jump (240px)
+                { end: 9960,  kind: 'sin', base: 60, amp: -58 },
+                { end: 10680, kind: 'gap' },                         // Finale temple pillar gauntlet
+                { end: 11560, kind: 'ramp', y1: 72, y2: 204 },
+                { end: 11800, kind: 'gap' },                         // Final boost chasm (240px)
+                { end: 12780, kind: 'sin', base: 184, amp: -54 },
+                { end: 14600, kind: 'flat', y: 176 }
             ]),
             loops: [
-                { cx: 2550, cy: 118, r: 58, groundY: 176 },
-                { cx: 6850, cy: 118, r: 58, groundY: 176 }
+                { cx: 1720, cy: 174, r: 58, groundY: 232 },
+                { cx: 7740, cy: 174, r: 58, groundY: 232 }
             ],
             platforms: [
-                { x: 1140, y: 176, w: 360, type: 'bridge' },
-                { x: 3580, y: 176, w: 360, type: 'bridge' },
-                { x: 5120, y: 176, w: 360, type: 'bridge' },
-                { x: 7920, y: 176, w: 360, type: 'bridge' },
-                { x: 760,  y: 90,  w: 160, type: 'ledge' },
-                { x: 1720, y: 98,  w: 170, type: 'ledge' },
-                { x: 3160, y: 86,  w: 180, type: 'ledge' },
-                { x: 4200, y: 92,  w: 180, type: 'ledge' },
-                { x: 5760, y: 90,  w: 180, type: 'ledge' },
-                { x: 7480, y: 86,  w: 190, type: 'ledge' },
-                { x: 8560, y: 94,  w: 190, type: 'ledge' }
+                // Vertical ascent platforms (3180..3920) Y=204 -> Y=-76
+                { x: 3260, y: 136, w: 92, type: 'moving', moveAxis: 'y', moveRange: 58, moveSpeed: 0.044, phase: 0 },
+                { x: 3490, y: 32,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 58, moveSpeed: 0.044, phase: 1.9 },
+                { x: 3720, y: -48, w: 96, type: 'moving', moveAxis: 'y', moveRange: 44, moveSpeed: 0.044, phase: 3.4 },
+                // Ultra-high bonus canopy above 4860
+                { x: 4220, y: -168, w: 190, type: 'ledge' },
+                // Fast moving rafts (5960..6660)
+                { x: 6090, y: 148, w: 92, type: 'moving', moveAxis: 'x', moveRange: 80, moveSpeed: 0.046, phase: 0 },
+                { x: 6420, y: 142, w: 92, type: 'moving', moveAxis: 'x', moveRange: 80, moveSpeed: 0.046, phase: 2.9 },
+                // Finale pillar gauntlet (9960..10680)
+                { x: 10040, y: 68, w: 88, type: 'ledge' },
+                { x: 10260, y: 54, w: 92, type: 'moving', moveAxis: 'x', moveRange: 66, moveSpeed: 0.045, phase: 0.7 },
+                { x: 10520, y: 72, w: 88, type: 'ledge' }
             ],
-            ringLines: [
-                [220, 6, 22, -16, 0], [780, 6, 24, -98, 0], [1200, 7, 28, -26, 24],
-                [1740, 6, 24, -88, 0], [3180, 7, 24, -98, 0], [3640, 7, 28, -26, 24],
-                [4220, 7, 24, -94, 0], [5180, 7, 28, -26, 24], [5780, 7, 24, -96, 0],
-                [7500, 7, 24, -98, 0], [7980, 7, 28, -26, 24], [8580, 7, 24, -92, 0],
-                [9160, 9, 22, -18, 16]
+            boostPads: [
+                { x: 1340, dir: 1, power: 11.8 },
+                { x: 2120, dir: 1, power: 11.8 },
+                { x: 4800, dir: 1, power: 11.8 },
+                { x: 7340, dir: 1, power: 11.8 },
+                { x: 8760, dir: 1, power: 11.8 },
+                { x: 11500, dir: 1, power: 11.8 },
+                { x: 13040, dir: 1, power: 11.8 }
             ],
-            badniks: [
-                { type: 'motobug', x: 480,  y: 176, minX: 350,  maxX: 550,  vx: -1.4 },
-                { type: 'masher',  x: 1320, y: 215, baseY: 215, timer: 16 },
-                { type: 'buzzer',  x: 1960, y: 96,  minX: 1760, maxX: 2140, vx: -1.5, baseY: 96 },
-                { type: 'motobug', x: 3360, y: 176, minX: 3120, maxX: 3560, vx: -1.4 },
-                { type: 'masher',  x: 3760, y: 215, baseY: 215, timer: 22 },
-                { type: 'buzzer',  x: 4460, y: 92,  minX: 4220, maxX: 4640, vx: -1.5, baseY: 92 },
-                { type: 'masher',  x: 5300, y: 215, baseY: 215, timer: 18 },
-                { type: 'motobug', x: 6040, y: 176, minX: 5800, maxX: 6260, vx: -1.5 },
-                { type: 'buzzer',  x: 6320, y: 94,  minX: 6080, maxX: 6460, vx: -1.5, baseY: 94 },
-                { type: 'motobug', x: 7720, y: 176, minX: 7460, maxX: 7900, vx: -1.5 },
-                { type: 'masher',  x: 8100, y: 215, baseY: 215, timer: 20 },
-                { type: 'buzzer',  x: 8820, y: 92,  minX: 8580, maxX: 9020, vx: -1.6, baseY: 92 },
-                { type: 'motobug', x: 9260, y: 176, minX: 9020, maxX: 9420, vx: -1.5 }
+            spikes: [
+                { x: 2800, count: 3 },
+                { x: 4480, count: 3 },
+                { x: 5560, count: 3 },
+                { x: 6980, count: 3 },
+                { x: 9440, count: 3 },
+                { x: 11060, count: 3 },
+                { x: 12220, count: 3 },
+                { x: 13440, count: 3 }
             ],
             springs: [
-                { x: 700,  power: -9.8, color: '#E82020' },
-                { x: 1660, power: -9.4, color: '#F8D020' },
-                { x: 3100, power: -9.8, color: '#E82020' },
-                { x: 4140, power: -9.6, color: '#E82020' },
-                { x: 5700, power: -9.8, color: '#E82020' },
-                { x: 7420, power: -9.8, color: '#E82020' },
-                { x: 8500, power: -9.6, color: '#F8D020' }
+                { x: 4120, power: -9.8, color: '#E82020' },
+                { x: 8300, power: -9.5, color: '#F8D020' }
             ],
             monitors: [
-                { x: 840,  y: 90,  kind: 'shield' },
-                { x: 3240, y: 86,  kind: 'rings' },
-                { x: 4280, y: 92,  kind: 'shield' },
-                { x: 5840, y: 90,  kind: 'rings' },
-                { x: 7580, y: 86,  kind: 'shield' },
-                { x: 8640, y: 94,  kind: 'rings' }
+                { x: 4300, y: -168, kind: 'shield' },
+                { x: 10080, y: 68,  kind: 'rings' },
+                { x: 11980, y: 184, kind: 'shield' },
+                { x: 13260, y: 176, kind: 'rings' }
             ],
-            checkpoints: [3040, 6420],
-            props: [180, 480, 940, 1620, 2120, 3060, 4080, 4760, 5620, 6360, 7380, 8420, 9120]
+            ringLines: [
+                [180, 6, 24, -18, 0],
+                [800, 7, 28, -22, 0],
+                [2180, 7, 32, -48, 40, 224],
+                [4240, 7, 24, -20, 0, -168],
+                [4860, 6, 32, -46, 36, -76],
+                [6110, 5, 24, -24, 0, 146],
+                [6440, 5, 24, -24, 0, 140],
+                [8820, 6, 32, -46, 38, 60],
+                [10060, 4, 22, -20, 0, 68],
+                [10540, 4, 22, -20, 0, 72],
+                [11560, 6, 32, -46, 38, 204],
+                [13140, 9, 26, -20, 0]
+            ],
+            badniks: [
+                { type: 'motobug', x: 2980, y: 182, minX: 2840, maxX: 3140, vx: -1.5 },
+                { type: 'buzzer',  x: 4620, y: -126, minX: 4380, maxX: 4800, vx: -1.6, baseY: -126 },
+                { type: 'masher',  x: 6260, y: 245, baseY: 245, timer: 16 },
+                { type: 'motobug', x: 7140, y: 212, minX: 7000, maxX: 7260, vx: -1.5 },
+                { type: 'buzzer',  x: 9660, y: -4,  minX: 9440, maxX: 9900, vx: -1.6, baseY: -4 },
+                { type: 'masher',  x: 10300, y: 245, baseY: 245, timer: 18 },
+                { type: 'motobug', x: 11300, y: 176, minX: 11100, maxX: 11460, vx: -1.5 },
+                { type: 'buzzer',  x: 12520, y: 92, minX: 12280, maxX: 12740, vx: -1.6, baseY: 92 },
+                { type: 'motobug', x: 13680, y: 176, minX: 13480, maxX: 13880, vx: -1.6 }
+            ],
+            checkpoints: [5240, 9200],
+            props: spreadProps(14600, 480)
         }
     ];
 
@@ -870,17 +1125,14 @@ window.StageEngine = (() => {
         pc.fillRect(0, 14, 16, 2);
         pc.fillRect(16, 30, 16, 2);
         if (themeKey === 'factory') {
-            // Steel rivets
             pc.fillStyle = '#94a3b8';
             pc.fillRect(2, 2, 2, 2); pc.fillRect(12, 2, 2, 2);
             pc.fillRect(18, 18, 2, 2); pc.fillRect(28, 18, 2, 2);
         } else if (themeKey === 'lava') {
-            // Faint magma veins
             pc.fillStyle = '#ea580c';
             pc.fillRect(4, 10, 6, 1);
             pc.fillRect(20, 24, 7, 1);
         } else if (themeKey === 'jungle_fire') {
-            // Carved ancient stone lines
             pc.fillStyle = '#65a30d';
             pc.fillRect(2, 2, 10, 1);
             pc.fillRect(18, 18, 10, 1);
@@ -890,13 +1142,14 @@ window.StageEngine = (() => {
     }
 
     // =========================================================================
-    // THEMED 4-LAYER PARALLAX BACKGROUNDS
+    // THEMED 4-LAYER PARALLAX BACKGROUNDS (WITH SUBTLE VERTICAL PARALLAX!)
     // =========================================================================
-    function drawBackground(ctx, stage, cameraX, frameCount, VIEW_W, VIEW_H) {
+    function drawBackground(ctx, stage, cameraX, cameraY, frameCount, VIEW_W, VIEW_H) {
         const theme = stage.theme;
+        const py = Math.max(-28, Math.min(28, Math.floor(-(cameraY || 0) * 0.12)));
 
         if (theme === 'emerald') {
-            const skyGrad = ctx.createLinearGradient(0, 0, 0, 140);
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 145);
             skyGrad.addColorStop(0, '#1848C8');
             skyGrad.addColorStop(0.55, '#3888F8');
             skyGrad.addColorStop(1, '#88D0FF');
@@ -908,41 +1161,42 @@ window.StageEngine = (() => {
             ctx.fillStyle = '#FFFFFF';
             for (let i = -1; i < cloudTiles; i++) {
                 const cx = cloudOffset + i * 220;
-                ctx.fillRect(cx + 20, 22, 72, 10);
-                ctx.fillRect(cx + 34, 14, 44, 8);
+                ctx.fillRect(cx + 20, 22 + Math.floor(py * 0.4), 72, 10);
+                ctx.fillRect(cx + 34, 14 + Math.floor(py * 0.4), 44, 8);
                 ctx.fillStyle = '#C8E8FF';
-                ctx.fillRect(cx + 16, 30, 80, 4);
+                ctx.fillRect(cx + 16, 30 + Math.floor(py * 0.4), 80, 4);
                 ctx.fillStyle = '#FFFFFF';
             }
 
+            const horizonY = 142 + py;
             const mtnOffset = -(cameraX * 0.16) % 200;
             const mtnTiles = Math.ceil(VIEW_W / 200) + 2;
             for (let i = -1; i < mtnTiles; i++) {
                 const mx = mtnOffset + i * 200;
                 ctx.fillStyle = '#287858';
                 ctx.beginPath();
-                ctx.moveTo(mx, 142); ctx.lineTo(mx + 60, 74); ctx.lineTo(mx + 120, 142);
+                ctx.moveTo(mx, horizonY); ctx.lineTo(mx + 60, horizonY - 68); ctx.lineTo(mx + 120, horizonY);
                 ctx.fill();
 
                 ctx.fillStyle = '#389868';
                 ctx.beginPath();
-                ctx.moveTo(mx + 80, 142); ctx.lineTo(mx + 145, 84); ctx.lineTo(mx + 210, 142);
+                ctx.moveTo(mx + 80, horizonY); ctx.lineTo(mx + 145, horizonY - 58); ctx.lineTo(mx + 210, horizonY);
                 ctx.fill();
 
                 // Animated Waterfall Strip
                 ctx.fillStyle = '#68C8FF';
-                ctx.fillRect(mx + 140, 96, 12, 46);
+                ctx.fillRect(mx + 140, horizonY - 46, 12, 46);
                 ctx.fillStyle = '#FFFFFF';
                 const wfShift = (frameCount * 2) % 12;
-                for (let wy = 96 + wfShift; wy < 142; wy += 12) {
+                for (let wy = horizonY - 46 + wfShift; wy < horizonY; wy += 12) {
                     ctx.fillRect(mx + 142, wy, 8, 4);
                 }
             }
 
             ctx.fillStyle = '#1860D0';
-            ctx.fillRect(0, 142, VIEW_W, 82);
-            for (let wy = 144; wy < 224; wy += 6) {
-                const shimmerX = (-(cameraX * (0.2 + (wy - 144) * 0.004)) + frameCount * 0.5) % 48;
+            ctx.fillRect(0, horizonY, VIEW_W, VIEW_H - horizonY + 32);
+            for (let wy = horizonY + 2; wy < VIEW_H + 16; wy += 6) {
+                const shimmerX = (-(cameraX * (0.2 + Math.max(0, wy - horizonY) * 0.004)) + frameCount * 0.5) % 48;
                 ctx.fillStyle = wy % 12 === 0 ? '#48A0FF' : '#2878E8';
                 for (let sx = shimmerX - 48; sx < VIEW_W; sx += 48) {
                     ctx.fillRect(sx, wy, 24, 2);
@@ -952,7 +1206,6 @@ window.StageEngine = (() => {
         }
 
         if (theme === 'factory') {
-            // Industrial night-sky & amber smog horizon
             const skyGrad = ctx.createLinearGradient(0, 0, 0, 145);
             skyGrad.addColorStop(0, '#090f20');
             skyGrad.addColorStop(0.6, '#1e2948');
@@ -960,67 +1213,60 @@ window.StageEngine = (() => {
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-            // Drifting factory smoke clouds
             const smokeOff = -(cameraX * 0.06 + frameCount * 0.16) % 240;
             const smokeTiles = Math.ceil(VIEW_W / 120) + 2;
             for (let i = -1; i < smokeTiles; i++) {
                 const sx = smokeOff + i * 120;
                 ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
-                ctx.fillRect(sx + 10, 18, 64, 12);
-                ctx.fillRect(sx + 24, 10, 38, 8);
+                ctx.fillRect(sx + 10, 18 + Math.floor(py * 0.4), 64, 12);
+                ctx.fillRect(sx + 24, 10 + Math.floor(py * 0.4), 38, 8);
             }
 
-            // Distant factory skyline, smokestacks & glowing furnace windows
+            const horizonY = 144 + py;
             const bldOff = -(cameraX * 0.15) % 180;
             const bldTiles = Math.ceil(VIEW_W / 180) + 2;
             for (let i = -1; i < bldTiles; i++) {
                 const bx = bldOff + i * 180;
-                // Tall smokestack
                 ctx.fillStyle = '#1e293b';
-                ctx.fillRect(bx + 18, 42, 16, 100);
+                ctx.fillRect(bx + 18, horizonY - 102, 16, 102);
                 ctx.fillStyle = '#ef4444';
-                ctx.fillRect(bx + 18, 48, 16, 4);
-                // Puffing smoke
+                ctx.fillRect(bx + 18, horizonY - 96, 16, 4);
                 const puff = (frameCount * 0.4 + i * 17) % 24;
                 ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
-                ctx.fillRect(bx + 20 + puff * 0.6, 36 - puff, 12, 6);
+                ctx.fillRect(bx + 20 + puff * 0.6, horizonY - 108 - puff, 12, 6);
 
-                // Main factory warehouse
                 ctx.fillStyle = '#151e34';
-                ctx.fillRect(bx + 44, 72, 74, 70);
+                ctx.fillRect(bx + 44, horizonY - 72, 74, 72);
                 ctx.fillStyle = '#26344f';
-                ctx.fillRect(bx + 124, 58, 46, 84);
+                ctx.fillRect(bx + 124, horizonY - 86, 46, 86);
 
-                // Glowing amber & cyan furnace windows
                 const blink = (Math.floor(frameCount / 20) + i) % 2 === 0;
                 ctx.fillStyle = '#f59e0b';
                 for (let wx = 52; wx <= 102; wx += 14) {
-                    ctx.fillRect(bx + wx, 84, 8, 10);
-                    ctx.fillRect(bx + wx, 104, 8, 10);
+                    ctx.fillRect(bx + wx, horizonY - 60, 8, 10);
+                    ctx.fillRect(bx + wx, horizonY - 40, 8, 10);
                 }
                 ctx.fillStyle = blink ? '#38bdf8' : '#0284c7';
-                ctx.fillRect(bx + 134, 70, 26, 8);
-                ctx.fillRect(bx + 134, 86, 26, 8);
+                ctx.fillRect(bx + 134, horizonY - 74, 26, 8);
+                ctx.fillRect(bx + 134, horizonY - 58, 26, 8);
             }
 
-            // Mid-layer steel girder beams
             const girderOff = -(cameraX * 0.25) % 140;
             const girderTiles = Math.ceil(VIEW_W / 140) + 2;
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 128, VIEW_W, 8);
+            ctx.fillRect(0, horizonY - 16, VIEW_W, 8);
             for (let i = -1; i < girderTiles; i++) {
                 const gx = girderOff + i * 140;
-                ctx.fillRect(gx, 128, 10, 20);
+                ctx.fillRect(gx, horizonY - 16, 10, 20);
                 ctx.fillStyle = '#facc15';
-                ctx.fillRect(gx + 2, 130, 6, 3);
+                ctx.fillRect(gx + 2, horizonY - 14, 6, 3);
                 ctx.fillStyle = '#0f172a';
             }
 
-            // Glowing chemical coolant vat below
             ctx.fillStyle = '#0c4a6e';
-            ctx.fillRect(0, 144, VIEW_W, 80);
-            for (let wy = 146; wy < 224; wy += 6) {
-                const shimmerX = (-(cameraX * (0.2 + (wy - 146) * 0.004)) + frameCount * 0.6) % 48;
+            ctx.fillRect(0, horizonY, VIEW_W, VIEW_H - horizonY + 32);
+            for (let wy = horizonY + 2; wy < VIEW_H + 16; wy += 6) {
+                const shimmerX = (-(cameraX * (0.2 + Math.max(0, wy - horizonY) * 0.004)) + frameCount * 0.6) % 48;
                 ctx.fillStyle = wy % 12 === 0 ? '#22d3ee' : '#0284c7';
                 for (let sx = shimmerX - 48; sx < VIEW_W; sx += 48) {
                     ctx.fillRect(sx, wy, 20, 2);
@@ -1030,7 +1276,6 @@ window.StageEngine = (() => {
         }
 
         if (theme === 'lava') {
-            // Volcanic cavern glow
             const skyGrad = ctx.createLinearGradient(0, 0, 0, 148);
             skyGrad.addColorStop(0, '#160408');
             skyGrad.addColorStop(0.5, '#4c0f0e');
@@ -1038,7 +1283,6 @@ window.StageEngine = (() => {
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-            // Cavern ceiling stalactites
             const ceilOff = -(cameraX * 0.1) % 120;
             const ceilTiles = Math.ceil(VIEW_W / 120) + 2;
             ctx.fillStyle = '#1f080d';
@@ -1050,44 +1294,41 @@ window.StageEngine = (() => {
                 ctx.fill();
             }
 
-            // Distant obsidian volcanic peaks + animated magma waterfalls!
+            const horizonY = 144 + py;
             const peakOff = -(cameraX * 0.16) % 200;
             const peakTiles = Math.ceil(VIEW_W / 200) + 2;
             for (let i = -1; i < peakTiles; i++) {
                 const mx = peakOff + i * 200;
                 ctx.fillStyle = '#2d0f14';
                 ctx.beginPath();
-                ctx.moveTo(mx, 144); ctx.lineTo(mx + 62, 66); ctx.lineTo(mx + 124, 144);
+                ctx.moveTo(mx, horizonY); ctx.lineTo(mx + 62, horizonY - 78); ctx.lineTo(mx + 124, horizonY);
                 ctx.fill();
 
                 ctx.fillStyle = '#42151a';
                 ctx.beginPath();
-                ctx.moveTo(mx + 82, 144); ctx.lineTo(mx + 148, 78); ctx.lineTo(mx + 214, 144);
+                ctx.moveTo(mx + 82, horizonY); ctx.lineTo(mx + 148, horizonY - 66); ctx.lineTo(mx + 214, horizonY);
                 ctx.fill();
 
-                // Animated Magma Waterfall
                 ctx.fillStyle = '#ea580c';
-                ctx.fillRect(mx + 142, 92, 12, 52);
+                ctx.fillRect(mx + 142, horizonY - 52, 12, 52);
                 ctx.fillStyle = '#fde047';
                 const mfShift = (frameCount * 2) % 12;
-                for (let wy = 92 + mfShift; wy < 144; wy += 12) {
+                for (let wy = horizonY - 52 + mfShift; wy < horizonY; wy += 12) {
                     ctx.fillRect(mx + 144, wy, 8, 4);
                 }
             }
 
-            // Rising volcanic embers
             for (let e = 0; e < 14; e++) {
                 const ex = ((e * 53 - cameraX * 0.25 + Math.sin(frameCount * 0.04 + e) * 14) % VIEW_W + VIEW_W) % VIEW_W;
-                const ey = 144 - ((frameCount * 0.8 + e * 19) % 130);
+                const ey = horizonY - ((frameCount * 0.8 + e * 19) % 130);
                 ctx.fillStyle = e % 2 === 0 ? '#fde047' : '#fb923c';
                 ctx.fillRect(Math.floor(ex), Math.floor(ey), 2, 2);
             }
 
-            // Bubbling Molten Lava Lake
             ctx.fillStyle = '#c2290a';
-            ctx.fillRect(0, 144, VIEW_W, 80);
-            for (let wy = 146; wy < 224; wy += 6) {
-                const shimmerX = (-(cameraX * (0.22 + (wy - 146) * 0.004)) + frameCount * 0.7) % 44;
+            ctx.fillRect(0, horizonY, VIEW_W, VIEW_H - horizonY + 32);
+            for (let wy = horizonY + 2; wy < VIEW_H + 16; wy += 6) {
+                const shimmerX = (-(cameraX * (0.22 + Math.max(0, wy - horizonY) * 0.004)) + frameCount * 0.7) % 44;
                 ctx.fillStyle = wy % 12 === 0 ? '#fde047' : '#f97316';
                 for (let sx = shimmerX - 44; sx < VIEW_W; sx += 44) {
                     ctx.fillRect(sx, wy, 22, 2);
@@ -1105,88 +1346,79 @@ window.StageEngine = (() => {
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-        // Dark billowing wildfire smoke plumes across the upper sky
         const smokeOff = -(cameraX * 0.07 + frameCount * 0.18) % 260;
         const smokeTiles = Math.ceil(VIEW_W / 130) + 2;
         for (let i = -1; i < smokeTiles; i++) {
             const sx = smokeOff + i * 130;
             ctx.fillStyle = 'rgba(24, 12, 14, 0.42)';
-            ctx.fillRect(sx + 8, 12, 74, 14);
-            ctx.fillRect(sx + 24, 4, 46, 10);
+            ctx.fillRect(sx + 8, 12 + Math.floor(py * 0.4), 74, 14);
+            ctx.fillRect(sx + 24, 4 + Math.floor(py * 0.4), 46, 10);
             ctx.fillStyle = 'rgba(124, 45, 18, 0.35)';
-            ctx.fillRect(sx + 14, 24, 66, 6);
+            ctx.fillRect(sx + 14, 24 + Math.floor(py * 0.4), 66, 6);
         }
 
-        // Far silhouetted jungle mountains + orange wildfire glow
+        const horizonY = 144 + py;
         const mtnOff = -(cameraX * 0.12) % 200;
         const mtnTiles = Math.ceil(VIEW_W / 200) + 2;
         for (let i = -1; i < mtnTiles; i++) {
             const mx = mtnOff + i * 200;
             ctx.fillStyle = '#3b1512';
             ctx.beginPath();
-            ctx.moveTo(mx, 144); ctx.lineTo(mx + 64, 72); ctx.lineTo(mx + 130, 144);
+            ctx.moveTo(mx, horizonY); ctx.lineTo(mx + 64, horizonY - 72); ctx.lineTo(mx + 130, horizonY);
             ctx.fill();
             ctx.fillStyle = '#521b14';
             ctx.beginPath();
-            ctx.moveTo(mx + 90, 144); ctx.lineTo(mx + 154, 82); ctx.lineTo(mx + 220, 144);
+            ctx.moveTo(mx + 90, horizonY); ctx.lineTo(mx + 154, horizonY - 62); ctx.lineTo(mx + 220, horizonY);
             ctx.fill();
         }
 
-        // Mid-layer BURNING JUNGLE CANOPY with flickering multi-layer pixel flames!
         const treeOff = -(cameraX * 0.2) % 120;
         const treeTiles = Math.ceil(VIEW_W / 120) + 2;
         for (let i = -1; i < treeTiles; i++) {
             const tx = treeOff + i * 120;
-            // Silhouetted jungle tree trunks & leafy canopies
             ctx.fillStyle = '#1f0d0a';
-            ctx.fillRect(tx + 22, 92, 10, 52);
-            ctx.fillRect(tx + 80, 98, 9, 46);
+            ctx.fillRect(tx + 22, horizonY - 52, 10, 52);
+            ctx.fillRect(tx + 80, horizonY - 46, 9, 46);
             ctx.fillStyle = '#29120c';
-            ctx.fillRect(tx + 4, 78, 46, 22);
-            ctx.fillRect(tx + 12, 68, 30, 14);
-            ctx.fillRect(tx + 60, 84, 48, 20);
-            ctx.fillRect(tx + 70, 74, 28, 12);
+            ctx.fillRect(tx + 4, horizonY - 66, 46, 22);
+            ctx.fillRect(tx + 12, horizonY - 76, 30, 14);
+            ctx.fillRect(tx + 60, horizonY - 60, 48, 20);
+            ctx.fillRect(tx + 70, horizonY - 70, 28, 12);
 
-            // Animated dancing flames across the burning jungle treetops!
             const f1 = Math.floor(Math.sin(frameCount * 0.22 + i * 1.9) * 6);
             const f2 = Math.floor(Math.cos(frameCount * 0.27 + i * 2.7) * 5);
-            // Outer red-orange flame tongues
             ctx.fillStyle = '#dc2626';
             ctx.beginPath();
-            ctx.moveTo(tx + 6, 98); ctx.lineTo(tx + 18, 56 + f1); ctx.lineTo(tx + 30, 98);
-            ctx.moveTo(tx + 24, 98); ctx.lineTo(tx + 38, 62 - f2); ctx.lineTo(tx + 52, 98);
-            ctx.moveTo(tx + 64, 102); ctx.lineTo(tx + 78, 60 + f2); ctx.lineTo(tx + 92, 102);
-            ctx.moveTo(tx + 82, 102); ctx.lineTo(tx + 96, 66 - f1); ctx.lineTo(tx + 110, 102);
+            ctx.moveTo(tx + 6, horizonY - 46); ctx.lineTo(tx + 18, horizonY - 88 + f1); ctx.lineTo(tx + 30, horizonY - 46);
+            ctx.moveTo(tx + 24, horizonY - 46); ctx.lineTo(tx + 38, horizonY - 82 - f2); ctx.lineTo(tx + 52, horizonY - 46);
+            ctx.moveTo(tx + 64, horizonY - 42); ctx.lineTo(tx + 78, horizonY - 84 + f2); ctx.lineTo(tx + 92, horizonY - 42);
+            ctx.moveTo(tx + 82, horizonY - 42); ctx.lineTo(tx + 96, horizonY - 78 - f1); ctx.lineTo(tx + 110, horizonY - 42);
             ctx.fill();
 
-            // Mid bright orange flames
             ctx.fillStyle = '#f97316';
             ctx.beginPath();
-            ctx.moveTo(tx + 10, 98); ctx.lineTo(tx + 19, 66 + f1); ctx.lineTo(tx + 28, 98);
-            ctx.moveTo(tx + 28, 98); ctx.lineTo(tx + 38, 72 - f2); ctx.lineTo(tx + 48, 98);
-            ctx.moveTo(tx + 68, 102); ctx.lineTo(tx + 78, 70 + f2); ctx.lineTo(tx + 88, 102);
+            ctx.moveTo(tx + 10, horizonY - 46); ctx.lineTo(tx + 19, horizonY - 78 + f1); ctx.lineTo(tx + 28, horizonY - 46);
+            ctx.moveTo(tx + 28, horizonY - 46); ctx.lineTo(tx + 38, horizonY - 72 - f2); ctx.lineTo(tx + 48, horizonY - 46);
+            ctx.moveTo(tx + 68, horizonY - 42); ctx.lineTo(tx + 78, horizonY - 74 + f2); ctx.lineTo(tx + 88, horizonY - 42);
             ctx.fill();
 
-            // Hot yellow flame cores
             ctx.fillStyle = '#fde047';
-            ctx.fillRect(tx + 16, 82 + Math.floor(f1 * 0.5), 6, 16);
-            ctx.fillRect(tx + 35, 86 - Math.floor(f2 * 0.5), 5, 12);
-            ctx.fillRect(tx + 75, 84 + Math.floor(f2 * 0.5), 6, 16);
+            ctx.fillRect(tx + 16, horizonY - 62 + Math.floor(f1 * 0.5), 6, 16);
+            ctx.fillRect(tx + 35, horizonY - 58 - Math.floor(f2 * 0.5), 5, 12);
+            ctx.fillRect(tx + 75, horizonY - 60 + Math.floor(f2 * 0.5), 6, 16);
         }
 
-        // Rising glowing embers drifting across the smoky sky
         for (let e = 0; e < 22; e++) {
             const ex = ((e * 41 - cameraX * 0.28 - frameCount * 0.45 + Math.sin(frameCount * 0.05 + e) * 10) % VIEW_W + VIEW_W) % VIEW_W;
-            const ey = 142 - ((frameCount * 0.95 + e * 17) % 136);
+            const ey = horizonY - ((frameCount * 0.95 + e * 17) % 136);
             ctx.fillStyle = e % 3 === 0 ? '#fef08a' : (e % 3 === 1 ? '#fb923c' : '#ef4444');
             ctx.fillRect(Math.floor(ex), Math.floor(ey), e % 2 === 0 ? 2 : 3, 2);
         }
 
-        // Fire-reflected jungle river below
         ctx.fillStyle = '#7c2d12';
-        ctx.fillRect(0, 142, VIEW_W, 82);
-        for (let wy = 144; wy < 224; wy += 6) {
-            const shimmerX = (-(cameraX * (0.2 + (wy - 144) * 0.004)) + frameCount * 0.6) % 44;
+        ctx.fillRect(0, horizonY, VIEW_W, VIEW_H - horizonY + 32);
+        for (let wy = horizonY + 2; wy < VIEW_H + 16; wy += 6) {
+            const shimmerX = (-(cameraX * (0.2 + Math.max(0, wy - horizonY) * 0.004)) + frameCount * 0.6) % 44;
             ctx.fillStyle = wy % 12 === 0 ? '#fb923c' : '#b45309';
             for (let sx = shimmerX - 44; sx < VIEW_W; sx += 44) {
                 ctx.fillRect(sx, wy, 22, 2);
@@ -1195,7 +1427,7 @@ window.StageEngine = (() => {
     }
 
     // =========================================================================
-    // THEMED PROPS, LOOPS, TERRAIN, & PLATFORMS
+    // THEMED PROPS, LOOPS, CLIFF-CUT TERRAIN POLYGONS, & MOVING PLATFORMS
     // =========================================================================
     function drawThemedProp(ctx, theme, sx, ty, px, frameCount) {
         if (theme === 'emerald') {
@@ -1225,7 +1457,6 @@ window.StageEngine = (() => {
         }
 
         if (theme === 'factory') {
-            // Industrial steel support pylon with blinking hazard beacon
             ctx.fillStyle = '#334155';
             ctx.fillRect(sx - 6, ty - 68, 12, 68);
             ctx.fillStyle = '#64748b';
@@ -1244,7 +1475,6 @@ window.StageEngine = (() => {
         }
 
         if (theme === 'lava') {
-            // Jagged obsidian spire with glowing magma core
             ctx.fillStyle = '#1f0d12';
             ctx.beginPath();
             ctx.moveTo(sx - 12, ty); ctx.lineTo(sx - 2, ty - 56); ctx.lineTo(sx + 10, ty);
@@ -1261,14 +1491,14 @@ window.StageEngine = (() => {
             return;
         }
 
-        // theme === 'jungle_fire' — Singed jungle palm with warm firelight highlights
+        // Singed jungle palm with warm firelight rim
         for (let seg = 0; seg < 6; seg++) {
             const tx = sx - Math.sin(seg * 0.4) * 4;
             const yPos = ty - 10 - seg * 9;
             ctx.fillStyle = seg % 2 === 0 ? '#5c2d16' : '#3b1c0e';
             ctx.fillRect(tx - 4, yPos, 8, 9);
             ctx.fillStyle = '#ea580c';
-            ctx.fillRect(tx + 2, yPos, 2, 9); // Rim firelight!
+            ctx.fillRect(tx + 2, yPos, 2, 9);
         }
         const sway = Math.sin(frameCount * 0.05 + px) * 2.5;
         const topX = sx - 2, topY = ty - 64;
@@ -1286,19 +1516,19 @@ window.StageEngine = (() => {
         }
     }
 
-    function drawTerrainAndProps(ctx, stage, getTerrainY, flowers, sonic, cameraX, frameCount, VIEW_W, VIEW_H) {
+    function drawTerrainAndProps(ctx, stage, livePlatforms, getTerrainY, flowers, sonic, cameraX, cameraY, frameCount, VIEW_W, VIEW_H) {
         const t = THEMES[stage.theme] || THEMES.emerald;
 
-        // Themed background props (palms, factory pylons, obsidian spires, singed palms)
+        // Themed props
         for (const px of stage.props) {
             const sx = Math.floor(px - cameraX);
             if (sx < -40 || sx > VIEW_W + 40) continue;
             const ty = getTerrainY(px);
-            if (ty > 215) continue;
+            if (ty > 9000) continue;
             drawThemedProp(ctx, stage.theme, sx, ty, px, frameCount);
         }
 
-        // Loop-de-Loop Archways (supports 1 or 2 loops!)
+        // Loop-de-Loop Archways
         for (const loopDef of stage.loops) {
             const lcx = Math.floor(loopDef.cx - cameraX);
             if (lcx > -100 && lcx < VIEW_W + 100) {
@@ -1326,25 +1556,45 @@ window.StageEngine = (() => {
             }
         }
 
-        // Checkered Themed Terrain
+        // Checkered Terrain — Drawn as clean separate cliff polygons split across open pits!
         ctx.save();
         ctx.translate(-Math.floor(cameraX), 0);
         ctx.fillStyle = getDirtPattern(ctx, stage.theme);
-        ctx.beginPath();
         const startX = Math.max(0, Math.floor(cameraX) - 8);
         const endX = Math.min(stage.length, Math.floor(cameraX) + VIEW_W + 16);
-        ctx.moveTo(startX, VIEW_H);
-        for (let x = startX; x <= endX; x += 6) {
-            ctx.lineTo(x, getTerrainY(x));
-        }
-        ctx.lineTo(endX, VIEW_H);
-        ctx.closePath();
-        ctx.fill();
+        const bottomY = Math.floor(cameraY + VIEW_H + 90);
 
-        // Top Surface Trim (Grass / Hazard Stripes / Magma Crust / Scorched Moss)
+        let inRun = false;
+        let runStartX = startX;
+        for (let x = startX; x <= endX; x += 6) {
+            const ty = getTerrainY(x);
+            if (ty < 9000) {
+                if (!inRun) {
+                    inRun = true;
+                    runStartX = x;
+                    ctx.beginPath();
+                    ctx.moveTo(x, bottomY);
+                    ctx.lineTo(x, ty);
+                } else {
+                    ctx.lineTo(x, ty);
+                }
+            } else if (inRun) {
+                ctx.lineTo(x - 6, bottomY);
+                ctx.closePath();
+                ctx.fill();
+                inRun = false;
+            }
+        }
+        if (inRun) {
+            ctx.lineTo(endX, bottomY);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Top Surface Trim
         for (let x = startX; x < endX; x += 6) {
             const y1 = getTerrainY(x);
-            if (y1 > 215) continue;
+            if (y1 > 9000) continue;
             if (stage.theme === 'factory') {
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(x, y1, 7, 9);
@@ -1361,7 +1611,7 @@ window.StageEngine = (() => {
         }
         ctx.restore();
 
-        // Small Ground Accents (Sunflowers in Emerald Hill, Flickering Embers in Blazing Jungle)
+        // Ground Accents
         if (stage.theme === 'emerald') {
             for (const fl of flowers) {
                 const sx = Math.floor(fl.x - cameraX);
@@ -1386,8 +1636,8 @@ window.StageEngine = (() => {
             }
         }
 
-        // Bridges & Floating Ledges
-        for (const p of stage.platforms) {
+        // Bridges, Floating Ledges, & Moving Platforms
+        for (const p of livePlatforms) {
             const sx = Math.floor(p.x - cameraX);
             if (sx + p.w < -16 || sx > VIEW_W + 16) continue;
             if (p.type === 'bridge') {
@@ -1402,6 +1652,16 @@ window.StageEngine = (() => {
                     ctx.fillStyle = t.bridgeHi;
                     ctx.fillRect(lx + 1, p.y + 1 + sag, 10, 4);
                 }
+            } else if (p.type === 'moving') {
+                // Distinct metallic/glowing moving elevator/raft platform
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(sx - 1, p.y - 2, p.w + 2, 16);
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(sx, p.y, p.w, 12);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(sx + 2, p.y - 2, p.w - 4, 4);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(sx + Math.floor(p.w / 2) - 8, p.y + 5, 16, 3);
             } else {
                 ctx.fillStyle = t.ledgeDark;
                 ctx.fillRect(sx, p.y, p.w, 16);
