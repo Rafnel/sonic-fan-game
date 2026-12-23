@@ -93,47 +93,83 @@ window.TailsSprites = (() => {
         drawFluffyTail(ctx, baseX + 1, baseY + 2, 2 + w2, -1 + w2);
     }
 
-    // Iconic Sonic 2 & Sonic 3 HORIZONTAL SPINNING PROPELLER TAIL while sprinting!
+    // Iconic Sonic 2 & Sonic 3 SPINNING HELICOPTER PROPELLER TAIL while running fast!
+    // Draws a round, whirling pinwheel/rotor disc behind Tails's back (not a flat horizontal spear!)
     function drawSprintPropellerTail(ctx, baseX, baseY, frame) {
         const f = frame % 4;
-        // Tail hub connecting to lower back
+        // Rotor hub connecting to Tails's lower back
         px(ctx, baseX - 3, baseY - 2, 5, 5, C.dark);
         px(ctx, baseX - 2, baseY - 1, 4, 3, C.main);
 
-        // Long horizontal figure-8 / tapered jet-propeller vortex extending 23px behind Tails!
-        const heights = [12, 8, 10, 6];
-        const h = heights[f];
-        const top = baseY - Math.floor(h / 2);
+        // Propeller disc center sits behind Tails's lower back
+        const rx = baseX - 12;
+        const ry = baseY - 1;
 
-        // Outer motion-blur envelope
-        px(ctx, baseX - 22, top,     20, h,     C.dark);
-        px(ctx, baseX - 24, top + 2, 22, h - 4, C.dark);
+        // Soft circular motion-blur halo (outer spinning rotor silhouette, ~20x20!)
+        px(ctx, rx - 8, ry - 9, 16, 18, C.dark);
+        px(ctx, rx - 10, ry - 7, 20, 14, C.dark);
+        px(ctx, rx - 7, ry - 8, 14, 16, C.mid);
+        px(ctx, rx - 9, ry - 6, 18, 12, C.main);
 
-        // Vibrant spinning orange body
-        px(ctx, baseX - 21, top + 1, 19, h - 2, C.main);
-        px(ctx, baseX - 23, top + 2, 20, Math.max(2, h - 4), C.hi);
+        // Inner swirling orange-gold rotor core
+        px(ctx, rx - 7, ry - 6, 14, 12, C.main);
+        px(ctx, rx - 5, ry - 7, 10, 14, C.main);
+        px(ctx, rx - 5, ry - 5, 10, 10, C.hi);
+        px(ctx, rx - 3, ry - 3, 6,  6,  C.blurA);
 
-        // Swirling alternating white tail-tip propeller blades!
+        // 4-frame rotating twin-blade propeller arcs (white fluffy tips whirling around the circle!)
         if (f === 0) {
-            px(ctx, baseX - 23, top + 1, 9, 4, C.white);
-            px(ctx, baseX - 19, top + h - 4, 8, 3, C.blurA);
-            px(ctx, baseX - 12, top + 2, 6, 2, C.blurA);
+            // Blades vertical-diagonal (top-left & bottom-right white fluffy tips!)
+            px(ctx, rx - 8, ry - 8, 7, 5, C.white);
+            px(ctx, rx - 7, ry - 4, 4, 2, C.wShade);
+            px(ctx, rx + 1, ry + 3, 7, 5, C.white);
+            px(ctx, rx + 2, ry + 7, 5, 1, C.wShade);
+            // Motion-blur crescent streaks on opposing quadrants
+            px(ctx, rx + 3, ry - 7, 5, 3, C.blurA);
+            px(ctx, rx - 8, ry + 4, 5, 3, C.blurA);
+            // Crisp propeller air-swirl arcs
+            px(ctx, rx - 11, ry - 4, 2, 5, C.white);
+            px(ctx, rx + 9,  ry - 1, 2, 5, C.blurA);
         } else if (f === 1) {
-            px(ctx, baseX - 24, baseY - 2, 11, 4, C.white);
-            px(ctx, baseX - 15, baseY - 1, 8, 2, C.blurA);
-            px(ctx, baseX - 20, top + 1, 6, 1, C.wShade);
+            // Blades horizontal-diagonal (top-right & bottom-left white fluffy tips!)
+            px(ctx, rx + 1, ry - 8, 7, 5, C.white);
+            px(ctx, rx + 2, ry - 4, 4, 2, C.wShade);
+            px(ctx, rx - 8, ry + 3, 7, 5, C.white);
+            px(ctx, rx - 7, ry + 7, 5, 1, C.wShade);
+            // Motion-blur streaks
+            px(ctx, rx - 8, ry - 6, 5, 3, C.blurA);
+            px(ctx, rx + 3, ry + 3, 5, 3, C.blurA);
+            px(ctx, rx - 5, ry - 10, 6, 2, C.white);
+            px(ctx, rx - 1, ry + 8,  6, 2, C.blurA);
         } else if (f === 2) {
-            px(ctx, baseX - 23, top + h - 5, 9, 4, C.white);
-            px(ctx, baseX - 18, top + 1, 8, 3, C.blurA);
-            px(ctx, baseX - 11, top + h - 3, 6, 2, C.mid);
+            // Blades vertical (top & bottom fluffy tips sweeping wide!)
+            px(ctx, rx - 4, ry - 9, 8, 5, C.white);
+            px(ctx, rx - 3, ry - 5, 6, 2, C.wShade);
+            px(ctx, rx - 4, ry + 4, 8, 5, C.white);
+            px(ctx, rx - 3, ry + 8, 6, 1, C.wShade);
+            // Side motion-blur arcs
+            px(ctx, rx - 10, ry - 3, 4, 6, C.blurA);
+            px(ctx, rx + 6,  ry - 3, 4, 6, C.blurA);
+            px(ctx, rx - 11, ry - 1, 2, 3, C.white);
         } else {
-            px(ctx, baseX - 24, baseY - 1, 12, 3, C.white);
-            px(ctx, baseX - 14, baseY - 2, 7, 2, C.blurB);
+            // Blades horizontal (left & right fluffy tips sweeping wide!)
+            px(ctx, rx - 10, ry - 3, 6, 6, C.white);
+            px(ctx, rx - 9,  ry + 2, 5, 1, C.wShade);
+            px(ctx, rx + 4,  ry - 3, 6, 6, C.white);
+            px(ctx, rx + 5,  ry + 2, 5, 1, C.wShade);
+            // Top & bottom motion-blur arcs
+            px(ctx, rx - 4, ry - 8, 8, 3, C.blurA);
+            px(ctx, rx - 4, ry + 5, 8, 3, C.blurA);
+            px(ctx, rx - 3, ry - 10, 5, 2, C.white);
         }
 
-        // Crisp Genesis wind-vortex speed lines trailing behind propeller
-        px(ctx, baseX - 27, baseY - 3 + (f % 2), 4, 1, C.white);
-        px(ctx, baseX - 26, baseY + 2 - (f % 2), 3, 1, C.blurA);
+        // Hub highlight dot in center of the spinning propeller
+        px(ctx, rx - 1, ry - 1, 3, 3, C.main);
+        px(ctx, rx,     ry - 1, 1, 1, C.white);
+
+        // Trailing Genesis speed wind-lines behind the rotor
+        px(ctx, rx - 14, ry - 5 + (f % 2) * 2, 3, 1, C.white);
+        px(ctx, rx - 13, ry + 4 - (f % 2) * 2, 3, 1, C.blurA);
     }
 
     // Iconic Sonic 3 OVERHEAD HELICOPTER ROTOR TAILS (42px wide spinning disc!)
@@ -397,6 +433,17 @@ window.TailsSprites = (() => {
             else if (f === 1) { px(ctx, 14, 6, 6, 4, C.white); px(ctx, 6, 16, 6, 4, C.white); }
             else if (f === 2) { px(ctx, 10, 4, 6, 5, C.white); px(ctx, 10, 17, 6, 5, C.white); }
             else { px(ctx, 4, 10, 5, 6, C.white); px(ctx, 17, 10, 5, 6, C.white); }
+        }));
+
+        // 6b. Iconic Sonic 2 / Sonic 3 Twin Tails hanging out of Tails's Spin Ball! (30x24, anchored at right edge x=28, y=12)
+        S.ballTails = [0, 1, 2, 3].map((f) => makeCanvas(30, 24, (ctx) => {
+            const phase = f * (Math.PI / 2);
+            const w1 = Math.sin(phase) * 2.5;
+            const w2 = Math.cos(phase + 0.6) * 2.5;
+            // Upper fluffy fox tail streaming out behind the ball
+            drawFluffyTail(ctx, 28, 10, -3 + w1, -5 + w1);
+            // Lower fluffy fox tail streaming out behind the ball
+            drawFluffyTail(ctx, 28, 14,  3 + w2,  5 + w2);
         }));
 
         // 7. Spin Dash (2 frames, 38x28)
