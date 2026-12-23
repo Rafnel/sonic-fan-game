@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sonic the Hedgehog 2 - Emerald Hill Zone</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #111b36 0%, #050811 100%);
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .arcade-wrapper {
+            width: 100%;
+            max-width: 920px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 14px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #2040e0;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(32, 64, 224, 0.3);
+        }
+
+        .brand-title {
+            font-size: clamp(10px, 2vw, 13px);
+            color: #f8e000;
+            text-shadow: 2px 2px 0 #102078;
+            letter-spacing: 1px;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .retro-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 2px solid #4888ff;
+            background: linear-gradient(180deg, #2040e0 0%, #102078 100%);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #0a144a;
+            transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+        }
+
+        .retro-btn:hover { filter: brightness(1.15); }
+        .retro-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0a144a;
+        }
+
+        .retro-btn.muted {
+            background: linear-gradient(180deg, #475569 0%, #334155 100%);
+            border-color: #94a3b8;
+            box-shadow: 0 3px 0 #1e293b;
+            color: #cbd5e1;
+        }
+
+        .retro-btn.restart-btn {
+            background: linear-gradient(180deg, #e01818 0%, #900808 100%);
+            border-color: #f87171;
+            box-shadow: 0 3px 0 #5c0404;
+        }
+
+        /* 16-bit Genesis Screen Frame (400x224 aspect ratio) */
+        .screen-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 400 / 224;
+            background: #000;
+            border: 4px solid #334155;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 14px 44px rgba(0, 0, 0, 0.8), 0 0 0 2px #1e293b;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            outline: none;
+        }
+
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.10) 3px,
+                rgba(0, 0, 0, 0.10) 4px
+            );
+            z-index: 5;
+        }
+
+        .overlay-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 12, 34, 0.84);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 30;
+            gap: 16px;
+        }
+
+        .overlay-modal.hidden {
+            display: none !important;
+            pointer-events: none;
+        }
+
+        .overlay-title {
+            font-size: clamp(14px, 3vw, 24px);
+            color: #f8e000;
+            text-shadow: 3px 3px 0 #2040e0, -2px -2px 0 #000;
+            line-height: 1.45;
+        }
+
+        .overlay-sub {
+            font-size: clamp(8px, 1.4vw, 10px);
+            color: #bae6fd;
+            line-height: 1.8;
+            max-width: 520px;
+        }
+
+        .play-big-btn {
+            position: relative;
+            z-index: 35;
+            pointer-events: auto;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(11px, 2vw, 14px);
+            padding: 14px 26px;
+            border-radius: 12px;
+            border: 3px solid #f8e000;
+            background: linear-gradient(180deg, #2040e0 0%, #102078 100%);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #0a144a, 0 8px 24px rgba(32, 64, 224, 0.55);
+            animation: pulseBtn 1.6s infinite ease-in-out;
+        }
+
+        .play-big-btn:hover { filter: brightness(1.18); }
+        .play-big-btn:active { transform: scale(0.97); }
+
+        @keyframes pulseBtn {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .controls-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 18px;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            font-size: clamp(7px, 1.2vw, 9px);
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        .key-chip {
+            display: inline-block;
+            background: #1e293b;
+            border: 1px solid #64748b;
+            border-bottom: 2px solid #475569;
+            border-radius: 5px;
+            padding: 2px 6px;
+            color: #f8e000;
+            margin-right: 4px;
+        }
+
+        .touch-controls {
+            display: none;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            gap: 12px;
+        }
+
+        @media (max-width: 820px), (pointer: coarse) {
+            .touch-controls { display: flex; }
+        }
+
+        .dpad-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .touch-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            border: 2px solid #4888ff;
+            background: rgba(32, 64, 224, 0.78);
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 0 #102078;
+            touch-action: none;
+        }
+
+        .touch-btn:active, .touch-btn.active {
+            background: #4888ff;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #102078;
+        }
+
+        .touch-btn.jump-btn {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border-color: #f87171;
+            background: rgba(224, 24, 24, 0.85);
+            box-shadow: 0 4px 0 #900808;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="arcade-wrapper">
+        <div class="top-bar">
+            <div class="brand-title">SONIC THE HEDGEHOG 2 // EMERALD HILL ZONE</div>
+            <div class="audio-controls">
+                <button id="btnMusic" class="retro-btn" type="button">MUSIC: ON</button>
+                <button id="btnSfx" class="retro-btn" type="button">SFX: ON</button>
+                <button id="btnRestart" class="retro-btn restart-btn" type="button">RESTART</button>
+            </div>
+        </div>
+
+        <div class="screen-frame">
+            <canvas id="gameCanvas" width="400" height="224" tabindex="0"></canvas>
+            <div class="scanlines"></div>
+
+            <div id="startOverlay" class="overlay-modal">
+                <div class="overlay-title">SONIC THE HEDGEHOG 2<br><span style="color:#4888ff;font-size:0.65em;">EMERALD HILL ZONE - ACT 1</span></div>
+                <div class="overlay-sub">
+                    16-Bit Genesis Pixel Art • Fixed Loop-de-Loop • 28-Bar FM Synth OST<br>
+                    Hold DOWN + tap JUMP to rev up your Spin Dash! (Or press ENTER)
+                </div>
+                <button id="btnStartGame" class="play-big-btn" type="button">PRESS START</button>
+            </div>
+
+            <div id="clearOverlay" class="overlay-modal hidden">
+                <div class="overlay-title">SONIC GOT THROUGH<br>ACT 1</div>
+                <div id="tallyText" class="overlay-sub" style="color:#fff; text-align:left; min-width:250px;"></div>
+                <button id="btnPlayAgain" class="play-big-btn" type="button">PLAY AGAIN</button>
+            </div>
+
+            <div id="gameOverOverlay" class="overlay-modal hidden">
+                <div class="overlay-title" style="color:#e01818;">GAME OVER</div>
+                <div class="overlay-sub">Out of lives! Ready for another high-speed run?</div>
+                <button id="btnRetryGame" class="play-big-btn" type="button">TRY AGAIN</button>
+            </div>
+        </div>
+
+        <div class="touch-controls">
+            <div class="dpad-group">
+                <button class="touch-btn" id="touchLeft" type="button">◀</button>
+                <button class="touch-btn" id="touchDown" type="button">▼</button>
+                <button class="touch-btn" id="touchRight" type="button">▶</button>
+            </div>
+            <button class="touch-btn jump-btn" id="touchJump" type="button">JUMP</button>
+        </div>
+
+        <div class="controls-bar">
+            <div><span class="key-chip">◀ ▶ / A D</span>RUN</div>
+            <div><span class="key-chip">▼ / S</span>CROUCH & ROLL</div>
+            <div><span class="key-chip">SPACE / Z / X / ▲</span>JUMP</div>
+            <div><span class="key-chip">HOLD ▼ + TAP JUMP</span>SPIN DASH</div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // =========================================================================
+        // 1. 16-BIT CANVAS SETUP (400x224 GENESIS WIDESCREEN)
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.imageSmoothingEnabled = false;
+
+        const VIEW_W = 400;
+        const VIEW_H = 224;
+        const LEVEL_LENGTH = 8600;
+
+        // =========================================================================
+        // 2. PALETTE-INDEXED PIXEL-ART SPRITE BAKER
+        // =========================================================================
+        function bakeSprite(rows, palette, scale = 1) {
+            const h = rows.length;
+            const w = rows[0].length;
+            const off = document.createElement('canvas');
+            off.width = w * scale;
+            off.height = h * scale;
+            const octx = off.getContext('2d');
+            octx.imageSmoothingEnabled = false;
+            for (let y = 0; y < h; y++) {
+                const row = rows[y];
+                for (let x = 0; x < w; x++) {
+                    const ch = row[x];
+                    const color = palette[ch];
+                    if (color) {
+                        octx.fillStyle = color;
+                        octx.fillRect(x * scale, y * scale, scale, scale);
+                    }
+                }
+            }
+            return off;
+        }
+
+        // Authentic Sega Genesis Sonic 2 Palette
+        const SONIC_PAL = {
+            'B': '#1858E0', // Royal cobalt blue
+            'H': '#4088FF', // Bright highlight blue
+            'D': '#0C2C88', // Deep navy shadow
+            'O': '#081028', // Crisp dark pixel outline
+            'P': '#F8B888', // Peach skin (muzzle, belly, inner ear)
+            'S': '#D88858', // Peach shadow
+            'W': '#FFFFFF', // White (eyes, gloves, shoe strap)
+            'G': '#B8C4D8', // Glove/eye shadow
+            'K': '#080814', // Black (pupils, nose)
+            'R': '#E82020', // Iconic red sneaker
+            'M': '#981010', // Dark red sneaker shadow
+            'Y': '#F8D020', // Gold shoe buckle
+            'L': '#9098A8'  // Sneaker gray sole
+        };
+
+        // Ring Palette (True hollow gold Sonic 2 ring!)
+        const RING_PAL = {
+            'W': '#FFFFD8', // Specular glint
+            'Y': '#FCE020', // Bright gold
+            'G': '#E8A810', // Mid gold
+            'D': '#A05800', // Deep bronze shadow
+            'O': '#482000'  // Crisp dark rim
+        };
+
+        // Badnik Palette
+        const BADNIK_PAL = {
+            'O': '#080814',
+            'R': '#E82020',
+            'r': '#981010',
+            'W': '#FFFFFF',
+            'Y': '#F8E000',
+            'B': '#2068E8',
+            'b': '#103888',
+            'C': '#48D8F8',
+            'G': '#A0B0C0',
+            'g': '#586878',
+            'P': '#38C838',
+            'p': '#187818',
+            'K': '#202028'
+        };
+
+        const SPRITES = {};
+
+        function initSprites() {
+            // --- 1. 4-FRAME HOLLOW SPINNING GOLD RINGS (16x16) ---
+            SPRITES.ring = [
+                bakeSprite([
+                    "....OOOOOOOO....",
+                    "..OOYYYYYYYYOO..",
+                    ".OYYWWYYYYGGYYO.",
+                    ".OYWYOODDOOYGYO.",
+                    "OYWYOD....DOYGYO",
+                    "OYYOD......DOGYO",
+                    "OYYO........OGYO",
+                    "OYYO........OGYO",
+                    "OYYO........OGYO",
+                    "OYYO........OGYO",
+                    "OYYOD......DOGYO",
+                    "OYGYOD....DODGYO",
+                    ".OYGYOODDOOGDYO.",
+                    ".OYYGGDDDDGGYYO.",
+                    "..OOGGGGGGGGOO..",
+                    "....OOOOOOOO...."
+                ], RING_PAL),
+                bakeSprite([
+                    ".....OOOOOO.....",
+                    "....OYYYYYYO....",
+                    "...OYWWYYGGYO...",
+                    "..OYYYOODOOGYO..",
+                    "..OYWO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYYO....OGYO..",
+                    "..OYGO....ODGO..",
+                    "..OYYGOODOOGYO..",
+                    "...OYGGDDGGYO...",
+                    "....OGGGGGGO....",
+                    ".....OOOOOO....."
+                ], RING_PAL),
+                bakeSprite([
+                    "......OOOO......",
+                    ".....OYYYYO.....",
+                    ".....OYWGYO.....",
+                    ".....OYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYYOOGYO....",
+                    "....OYGOOGYO....",
+                    ".....OYOOGYO....",
+                    ".....OYDGYO.....",
+                    ".....OGGGGO.....",
+                    "......OOOO......"
+                ], RING_PAL),
+                bakeSprite([
+                    ".....OOOOOO.....",
+                    "....OYYYYYYO....",
+                    "...OYGGYYWWYO...",
+                    "..OGYOODOOYYYO..",
+                    "..OGYO....OWYO..",
+                    "..OGYO....OYYO..",
+                    "..OGYO....OYYO..",
+                    "..OGYO....OYYO..",
+                    "..OGYO....OYYO..",
+                    "..OGYO....OYYO..",
+                    "..OGYO....OYYO..",
+                    "..OGDO....OGYO..",
+                    "..OYGOODOOGYYO..",
+                    "...OYGGDDGGYO...",
+                    "....OGGGGGGO....",
+                    ".....OOOOOO....."
+                ], RING_PAL)
+            ];
+
+            // --- 2. PIXEL-ART BADNIKS ---
+            SPRITES.motobug = bakeSprite([
+                ".........OOOOOOO........",
+                ".......OORRRRRRRO.......",
+                "......ORRRWWWRRRRO......",
+                ".....ORRRRRRRRRRRRO.....",
+                "....ORRRRRRRRRRRRRRO....",
+                "...OOBBBRRRRRRRRRRRRO...",
+                "..OBBWWBBOORRRRRRRRRRO..",
+                ".OBBWWKBBBOORRRRRRRRRRO.",
+                ".OBBBBBBBOOGGrrrrrrrrRO.",
+                "..OOOOOOOGGGGGrrrrrrrrO.",
+                "....OOOKKKKKKKKOOOOOOO..",
+                "...OOKKKGGGGKKKOO.......",
+                "...OOKKGGWWGGKKOO.......",
+                "....OOKKKGGKKKOO........",
+                ".....OOOOOOOOOO........."
+            ], BADNIK_PAL);
+
+            SPRITES.buzzer = [
+                bakeSprite([
+                    ".......OOOO..OOOO.......",
+                    "......OWWWWOOWWWWO......",
+                    ".......OOWWOOWWOO.......",
+                    ".....OOOOOO..OOOO.......",
+                    "...OOBBBBBBOOOOO........",
+                    "..OBBWWBBBBYYYYOO.......",
+                    ".OBBWWKBBBBYKKYYYO......",
+                    ".OBBBBBBBBBYKKYYYO......",
+                    "..OOBBBBBBBYYYYYOO......",
+                    "....OOOOOO..OOOOOO......",
+                    ".............OOgO.......",
+                    "..............OO........"
+                ], BADNIK_PAL),
+                bakeSprite([
+                    "........................",
+                    ".....OOOO....OOOO.......",
+                    "....OWWWWO..OWWWWO......",
+                    ".....OOOOOO..OOOO.......",
+                    "...OOBBBBBBOOOOO........",
+                    "..OBBWWBBBBYYYYOO.......",
+                    ".OBBWWKBBBBYKKYYYO......",
+                    ".OBBBBBBBBBYKKYYYO......",
+                    "..OOBBBBBBBYYYYYOO......",
+                    "....OOOOOO..OOOOOO......",
+                    ".............OOgO.......",
+                    "..............OO........"
+                ], BADNIK_PAL)
+            ];
+
+            SPRITES.masher = bakeSprite([
+                ".......OOOO.......",
+                ".....OORRRROO.....",
+                "....ORRRRRRRRO....",
+                "...ORRWWRRWWRRO...",
+                "..ORRRWKRRWKRRRO..",
+                "..ORRRRRRRRRRRRO..",
+                "..OOWWWWWWWWWWOO..",
+                "..OWOWOWOWOWOWWO..",
+                "...OOWWWWWWWWOO...",
+                "...OOBBBBBBBBOO...",
+                "....OBBBBBBBBO....",
+                ".....OOBBBBOO.....",
+                "....OORROORROO....",
+                "...ORRRROORRRRO...",
+                "...OOOO....OOOO..."
+            ], BADNIK_PAL);
+
+            // --- 3. AUTHENTIC 34x38 SEGA GENESIS SONIC 2 SPRITES ---
+            const HEAD_STD = [
+                ".............OO.....OO............",
+                "............OHO....OHOO...........",
+                "..........OOHOO...OHPPO...........",
+                "........OOHHHHHOOOOHPPO...........",
+                "......OOHHBBBBHHHHBBBBO...........",
+                "....OOHHBBBBBBBBBBBBBBBO..........",
+                "..OOHHBBBBBBBBBBBBBBBWWKO.........",
+                ".OOHBBBBBBBBBBBBBBBBWWWKWO........",
+                "..OOODDBBBBBBBBBBBBBWWKWWKO.......",
+                "....OOHHBBBBBBBBBBBBWWKWWKO.......",
+                "..OOHHBBBBBBBBBBBBBBWWKWWKO.......",
+                ".OOHBBBBBBBBBBBBBBBBWWWWWWKO......",
+                "..OOODDBBBBBBBBBBBBPPPPPPPPKKO....",
+                ".....OOHHBBBBBBBBBPPPPPPPPPPKKO...",
+                "...OOHBBBBBBBBBBBBPPSSSSPPPPPO....",
+                "....OOODDBBBBBBBBBBPPPPPPPPPO.....",
+                ".......OOODDBBBBBBBBOOOOOOOO......",
+                "..........OOBBBBBBBBO............."
+            ];
+
+            const HEAD_SPRINT = [
+                "..............OO.....OO...........",
+                ".............OHO....OHOO..........",
+                "...........OOHOO...OHPPO..........",
+                "........OOOHHHHHOOOOHPPO..........",
+                ".....OOOHHBBBBHHHHBBBBO...........",
+                "..OOOHHBBBBBBBBBBBBBBBBO..........",
+                ".OOHBBBBBBBBBBBBBBBBBBWWKO........",
+                "..OOODDBBBBBBBBBBBBBBWWWKWO.......",
+                "...OOHHBBBBBBBBBBBBBBWWKWWKO......",
+                ".OOHHBBBBBBBBBBBBBBBBWWKWWKO......",
+                "..OOODDBBBBBBBBBBBBBBWWWWWWKO.....",
+                "....OOHHBBBBBBBBBBBBPPPPPPPPKKO...",
+                "..OOHBBBBBBBBBBBBBBPPPPPPPPPPKKO..",
+                "...OOODDBBBBBBBBBBBPPSSSSPPPPPO...",
+                "......OOODDBBBBBBBBBPPPPPPPPPO....",
+                ".........OOBBBBBBBBBOOOOOOOO......"
+            ];
+
+            SPRITES.sonicIdle1 = bakeSprite([
+                ...HEAD_STD,
+                "........OOHHBBBBBBPPPO............",
+                "......OOHBBBBBBBBPPPPPO...........",
+                ".......OODDBBBBBBPPPPPO...........",
+                ".........OOBBBBBBPPSSPO...........",
+                "........OOBBBBBBOPPSSPO...........",
+                "........OOWWBBBBOOOOOO............",
+                ".......OOWWWGBBBOOBBOO............",
+                ".......OOWWWGBBBOOBBOO............",
+                "........OOOO.OOBBOOBBO............",
+                ".............OOBBOOBBO............",
+                ".............OOBBOOBBO............",
+                ".............OOWWOOWWO............",
+                "............OORRRRORRRO...........",
+                "...........OORWWRRORWWRRO.........",
+                "..........OORWWYRRORWWYRRO........",
+                "..........OOMRRRRROMRRRRRRO.......",
+                "..........OOLLLLLLOOLLLLLLO.......",
+                "...........OOOOOOOOOOOOOOO........",
+                "..................................",
+                ".................................."
+            ], SONIC_PAL);
+
+            SPRITES.sonicIdle2 = bakeSprite([
+                ...HEAD_STD,
+                "........OOHHBBBBBBPPPO............",
+                "......OOHBBBBBBBBPPPPPO...........",
+                ".......OODDBBBBBBPPPPPO...........",
+                ".........OOBBBBBBPPSSPO...........",
+                "........OOBBBBBBOPPSSPO...........",
+                "........OOWWBBBBOOOOOO............",
+                ".......OOWWWGBBBOOBBOO............",
+                ".......OOWWWGBBBOOBBOO............",
+                "........OOOO.OOBBO.OBBO...........",
+                ".............OOBBO..OBBO..........",
+                ".............OOBBO..OOWWO.........",
+                ".............OOWWO.OORRRO.........",
+                "............OORRRO.OORWWRRO.......",
+                "...........OORWWRRO.OORWWYRRO.....",
+                "..........OORWWYRRO.OOMRRRRRO.....",
+                "..........OOMRRRRRO..OOLLLLLO.....",
+                "..........OOLLLLLLO...OOOOOO......",
+                "...........OOOOOOO................",
+                "..................................",
+                ".................................."
+            ], SONIC_PAL);
+
+            SPRITES.sonicRun = [
+                bakeSprite([
+                    ...HEAD_STD,
+                    "........OOHHBBBBBBPPPO............",
+                    "......OOHBBBBBBBBPPPPPO...........",
+                    ".......OODDBBBBBBPPPPPOOWWOO......",
+                    ".........OOBBBBBBPPSSPOOWWGGO.....",
+                    ".........OOBBBBBBPPSSPOOOOOO......",
+                    "........OOBBBBBBOOOOOO............",
+                    ".......OOBBBBO..OOBBBO............",
+                    "......OOBBBO.....OOBBBO...........",
+                    ".....OOBBBO.......OOBBBO..........",
+                    ".....OOWWOO.......OOWWOO..........",
+                    "....OORRRRO.......OORRRRO.........",
+                    "...OORWWRRO.......OORWWRRO........",
+                    "...OORWWYRRO......OORWWYRRO.......",
+                    "...OOMRRRRRO......OOMRRRRRO.......",
+                    "...OOLLLLLLO......OOLLLLLLO.......",
+                    "....OOOOOOO........OOOOOOO........",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ...HEAD_STD,
+                    "........OOHHBBBBBBPPPO............",
+                    "......OOHBBBBBBBBPPPPPO...........",
+                    ".......OODDBBBBBBPPPPPO...........",
+                    ".........OOBBBBBBPPSSPO...........",
+                    ".........OOBBBBWWPPSSPO...........",
+                    ".........OOBBBWWWGGOOO............",
+                    "..........OOBBWWWGGO..............",
+                    "...........OOBBOOBBO..............",
+                    "............OOBBOOBBO.............",
+                    "............OOBBOOBBO.............",
+                    "............OOWWOOWWO.............",
+                    "...........OORRRRORRRO............",
+                    "..........OORWWRRORWWRRO..........",
+                    "..........OORWWYRRORWWYRRO........",
+                    "..........OOMRRRRROMRRRRRO........",
+                    "..........OOLLLLLLOOLLLLLO........",
+                    "...........OOOOOOOOOOOOOO.........",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ...HEAD_STD,
+                    "........OOHHBBBBBBPPPO............",
+                    "......OOHBBBBBBBBPPPPPO...........",
+                    ".....OOWWOOBBBBBBPPPPPO...........",
+                    "....OOWWGGOBBBBBBPPSSPO...........",
+                    ".....OOOOOOBBBBBBPPSSPO...........",
+                    "..........OOBBBBOOOOOO............",
+                    ".........OOBBBBO..OOBBBO..........",
+                    "........OOBBBO.....OOBBBO.........",
+                    ".......OOBBBO.......OOBBBO........",
+                    ".......OOWWOO.......OOWWOO........",
+                    "......OORRRRO.......OORRRRO.......",
+                    ".....OORWWRRO.......OORWWRRO......",
+                    ".....OORWWYRRO......OORWWYRRO.....",
+                    ".....OOMRRRRRO......OOMRRRRRO.....",
+                    ".....OOLLLLLLO......OOLLLLLLO.....",
+                    "......OOOOOOO........OOOOOOO......",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ...HEAD_STD,
+                    "........OOHHBBBBBBPPPO............",
+                    "......OOHBBBBBBBBPPPPPO...........",
+                    ".......OODDBBBBBBPPPPPO...........",
+                    ".........OOBBBBBBPPSSPO...........",
+                    ".........OOBBBBWWPPSSPO...........",
+                    ".........OOBBBWWWGGOOO............",
+                    "..........OOBBWWWGGO..............",
+                    "...........OOBBOOBBO..............",
+                    "............OOBBOOBBO.............",
+                    "............OOBBOOBBO.............",
+                    "............OOWWOOWWO.............",
+                    "...........OORRRRORRRO............",
+                    "..........OORWWRRORWWRRO..........",
+                    "..........OORWWYRRORWWYRRO........",
+                    "..........OOMRRRRROMRRRRRO........",
+                    "..........OOLLLLLLOOLLLLLO........",
+                    "...........OOOOOOOOOOOOOO.........",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL)
+            ];
+
+            SPRITES.sonicSprint = [
+                bakeSprite([
+                    ...HEAD_SPRINT,
+                    ".......OOHHBBBBBBBPPPO............",
+                    ".....OOHBBBBBBBBBPPPPPO...........",
+                    "......OODDBBBBBBBPPSSPO...........",
+                    "........OOBBBBBBBPPSSPO...........",
+                    ".........OOBBBBBBOOOOO............",
+                    ".........OOBBBBBBO................",
+                    ".......OORRRRRRRRRRRO.............",
+                    "......OORWWRRRRRRWWRRO............",
+                    ".....OORWRRMMWWMMRRRWRRO..........",
+                    ".....OORRRMMRRRRMMRRRRRO..........",
+                    "......OORRRRRWWWRRRRRRO...........",
+                    ".......OOMRRRRRRRRRRMO............",
+                    "........OOLLLLLLLLLLO.............",
+                    ".........OOOOOOOOOOO..............",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ...HEAD_SPRINT,
+                    ".......OOHHBBBBBBBPPPO............",
+                    ".....OOHBBBBBBBBBPPPPPO...........",
+                    "......OODDBBBBBBBPPSSPO...........",
+                    "........OOBBBBBBBPPSSPO...........",
+                    ".........OOBBBBBBOOOOO............",
+                    ".........OOBBBBBBO................",
+                    "......OORRRRRRRRRRRRRO............",
+                    ".....OORRRWWRRRRWWRRRRO...........",
+                    ".....OORRMMRRRRRRMMRRRO...........",
+                    "......OORRWWRRRRWWRRRO............",
+                    ".......OORRRRRRRRRRRO.............",
+                    "........OOMRRRRRRRMO..............",
+                    ".........OOLLLLLLLO...............",
+                    "..........OOOOOOOO................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    "..................................",
+                    ".................................."
+                ], SONIC_PAL)
+            ];
+
+            SPRITES.sonicCrouch = bakeSprite([
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                ...HEAD_STD,
+                "........OOHHBBBBBBPPPO............",
+                ".......OODDBBBBBBPPPPPO...........",
+                "........OOWWBBBBBPPSSPO...........",
+                "........OOWWGBBBBOOOOO............",
+                ".........OOOOOOBBOOBBO............",
+                "............OORRRRORRRO...........",
+                "...........OORWWRRORWWRRO.........",
+                "..........OORWWYRRORWWYRRO........",
+                "..........OOMRRRRROMRRRRRO........",
+                "..........OOLLLLLLOOLLLLLO........",
+                "...........OOOOOOOOOOOOOO.........",
+                "..................................",
+                "..................................",
+                ".................................."
+            ], SONIC_PAL);
+
+            SPRITES.sonicSkid = bakeSprite([
+                "...........OO.....OO..............",
+                "..........OHO....OHOO.............",
+                "........OOHOO...OHPPO.............",
+                "......OOHHHHHOOOOHPPO.............",
+                "....OOHHBBBBHHHHBBBBO.............",
+                "..OOHHBBBBBBBBBBBBBBBO............",
+                ".OOHBBBBBBBBBBBBBBBWWKO...........",
+                "..OOODDBBBBBBBBBBBWWWKWO..........",
+                "...OOHHBBBBBBBBBBBWWKWWKO.........",
+                ".OOHHBBBBBBBBBBBBBWWKWWKO.........",
+                "..OOODDBBBBBBBBBBBWWWWWWKO........",
+                "....OOHHBBBBBBBBBPPPPPPPPKKO......",
+                "..OOHBBBBBBBBBBBPPPPPPPPPPKKO.....",
+                "...OOODDBBBBBBBBPPSSSSPPPPPO......",
+                "......OOODDBBBBBBPPPPPPPPPO.......",
+                "........OOBBBBBBBBOOOOOOOO........",
+                ".......OOHHBBBBBBPPPO.............",
+                ".....OOHBBBBBBBBPPPPPOOWWOO.......",
+                "......OODDBBBBBBPPSSPOOWWGGO......",
+                "........OOBBBBBBPPSSPOOOOOO.......",
+                ".........OOBBBBBOOOOOO............",
+                "..........OOBBBO..OOBBO...........",
+                "...........OOBBO...OOBBO..........",
+                "...........OOWWO...OOWWO..........",
+                "..........OORRRO...OORRRO.........",
+                ".........OORWWRRO..OORWWRRO.......",
+                ".........OORWWYRRO.OORWWYRRO......",
+                ".........OOMRRRRRO.OOMRRRRRO......",
+                ".........OOLLLLLLO.OOLLLLLLO......",
+                "..........OOOOOOO...OOOOOOO.......",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                ".................................."
+            ], SONIC_PAL);
+
+            SPRITES.sonicHurt = bakeSprite([
+                "..................................",
+                "..................................",
+                "...........OO.....OO..............",
+                "..........OHO....OHOO.............",
+                "........OOHOO...OHPPO.............",
+                "......OOHHHHHOOOOHPPO.............",
+                "....OOHHBBBBHHHHBBBBO.............",
+                "..OOHHBBBBBBBBBBBBBBBO............",
+                ".OOHBBBBBBBBBBBBBBBWWKO...........",
+                "..OOODDBBBBBBBBBBBWWWKWO..........",
+                "...OOHHBBBBBBBBBBBWWKWWKO.........",
+                ".OOHHBBBBBBBBBBBBBWWWWWWKO........",
+                "..OOODDBBBBBBBBBBPPPPPPPPKKO......",
+                "....OOHHBBBBBBBBPPPPPPPPPPKKO.....",
+                ".....OODDBBBBBBBPPSSSSPPPPPO......",
+                ".......OOBBBBBBBBPPPPPPPPPO.......",
+                "....OOWWOOBBBBBBBBOOOOOOOO........",
+                "...OOWWGGOBBBBBBPPPO..OOWWOO......",
+                "....OOOOOOBBBBBPPPPPOOWWGGO.......",
+                "........OOBBBBBPPSSPOOOOOO........",
+                ".........OOBBBBPPSSPO.............",
+                "........OOBBBBBOOOOO..............",
+                ".......OOBBBO...OOBBBO............",
+                "......OOWWOO.....OOWWOO...........",
+                ".....OORRRRO.....OORRRRO..........",
+                "....OORWWRRO.....OORWWRRO.........",
+                "....OORWWYRRO....OORWWYRRO........",
+                "....OOMRRRRRO....OOMRRRRRO........",
+                "....OOLLLLLLO....OOLLLLLLO........",
+                ".....OOOOOOO......OOOOOOO.........",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                "..................................",
+                ".................................."
+            ], SONIC_PAL);
+
+            SPRITES.sonicBall = [
+                bakeSprite([
+                    ".......OOOOOOOO.......",
+                    ".....OOHHHHHHHHOO.....",
+                    "...OOHHBBBBBBBBHHOO...",
+                    "..OOHBBBBBBBBBBBBHOO..",
+                    ".OOHBBHHHBBBBBBBBBHOO.",
+                    ".OOBBHHWWWBBBBBBBBBBO.",
+                    "OOHBBHHBBBBBBBBBBBBHOO",
+                    "OOBBBBBBBBBBBBBBBBBBBO",
+                    "OOBBBBBBBBBBBBBHHBBBBO",
+                    "OOBBBBBBBBBBBBHHWBBBBO",
+                    "OOHBBBBBBBBBBBBHHBBHOO",
+                    ".OOBBBBBBBBBBBBBBBBBO.",
+                    ".OOHBBBBBBBBBBBBBBHOO.",
+                    "..OOHBBBBBBBBBBBBHOO..",
+                    "...OOHHBBBBBBBBHHOO...",
+                    ".....OOHHHHHHHHOO.....",
+                    ".......OOOOOOOO......."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ".......OOOOOOOO.......",
+                    ".....OODDBBBBBBOO.....",
+                    "...OOBBHHHHHHHHBBOO...",
+                    "..OOBBHHWWWWWWWHBBOO..",
+                    ".OOBBHHBBBBBBBBHHBBOO.",
+                    ".OOBBBBBBBBBBBBBBBBBO.",
+                    "OOBBBBBBBBBBBBBBBBBBBO",
+                    "OOHBBBBBBBBBBBBBBBBHOO",
+                    "OOHHBBBBBBBBBBBBBBHHOO",
+                    "OOHBBBBBBBBBBBBBBBBHOO",
+                    "OOBBBBBBBBBBBBBBBBBBBO",
+                    ".OOBBBBBBBBBBBBBBBBBO.",
+                    ".OOBBHHBBBBBBBBHHBBOO.",
+                    "..OOBBHHWWWWWWWHBBOO..",
+                    "...OOBBHHHHHHHHBBOO...",
+                    ".....OODDBBBBBBOO.....",
+                    ".......OOOOOOOO......."
+                ], SONIC_PAL),
+                bakeSprite([
+                    ".......OOOOOOOO.......",
+                    ".....OOHHHHHHHHOO.....",
+                    "...OOHHBBBBBBBBHHOO...",
+                    "..OOHBBBBBBBBBBHHBHOO.",
+                    ".OOHBBBBBBBBBBHHWBBHO.",
+                    ".OOBBBBBBBBBBBBHHBBBO.",
+                    "OOHBBBBBBBBBBBBBBBBHOO",
+                    "OOBBBBBBBBBBBBBBBBBBBO",
+                    "OOBBHHBBBBBBBBBBBBBBBO",
+                    "OOBBHHWBBBBBBBBBBBBBBO",
+                    "OOHBBHHBBBBBBBBBBBBHOO",
+                    ".OOBBBBBBBBBBBBBBBBBO.",
+                    ".OOHBBBBBBBBBBBBBBHOO.",
+                    "..OOHBBBBBBBBBBBBHOO..",
+                    "...OOHHBBBBBBBBHHOO...",
+                    ".....OOHHHHHHHHOO.....",
+                    ".......OOOOOOOO......."
+                ], SONIC_PAL)
+            ];
+
+            // --- 4. EMERALD HILL CHECKERED DIRT TILE (32x32) ---
+            const tileCanvas = document.createElement('canvas');
+            tileCanvas.width = 32;
+            tileCanvas.height = 32;
+            const tctx = tileCanvas.getContext('2d');
+            const colors = ['#D07020', '#984010'];
+            for (let ty = 0; ty < 2; ty++) {
+                for (let tx = 0; tx < 2; tx++) {
+                    const bx = tx * 16;
+                    const by = ty * 16;
+                    const isLight = (tx + ty) % 2 === 0;
+                    tctx.fillStyle = isLight ? colors[0] : colors[1];
+                    tctx.fillRect(bx, by, 16, 16);
+                    tctx.fillStyle = isLight ? '#F09840' : '#B85818';
+                    tctx.fillRect(bx, by, 16, 2);
+                    tctx.fillRect(bx, by, 2, 16);
+                    tctx.fillStyle = isLight ? '#883808' : '#582000';
+                    tctx.fillRect(bx, by + 14, 16, 2);
+                    tctx.fillRect(bx + 14, by, 2, 16);
+                }
+            }
+            SPRITES.dirtPattern = ctx.createPattern(tileCanvas, 'repeat');
+        }
+
+        // =========================================================================
+        // 3. SEGA GENESIS YM2612 FM-SYNTH ENGINE (100% TRY/CATCH PROTECTED)
+        // =========================================================================
+        class GenesisAudio {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.musicEnabled = true;
+                this.sfxEnabled = true;
+                this.musicTimer = null;
+                this.step = 0;
+                this.ringPan = -0.6;
+                this.isPlayingMusic = false;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        this.ctx = new AudioCtx();
+                        this.compressor = this.ctx.createDynamicsCompressor();
+                        this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+                        this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+                        this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+                        this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+                        this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
+
+                        this.masterGain = this.ctx.createGain();
+                        this.masterGain.gain.setValueAtTime(0.72, this.ctx.currentTime);
+                        this.compressor.connect(this.masterGain);
+                        this.masterGain.connect(this.ctx.destination);
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                } catch (e) {
+                    // Audio restricted or unavailable — never block gameplay!
+                }
+            }
+
+            playFM(freq, duration, opts = {}) {
+                try {
+                    if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime + (opts.delay || 0);
+                    const ratio = opts.ratio || 2.0;
+                    const modIndex = opts.modIndex || 180;
+                    const modDecay = opts.modDecay || 0.08;
+                    const vol = opts.vol || 0.12;
+                    const attack = opts.attack || 0.008;
+
+                    const carrier = this.ctx.createOscillator();
+                    const mod = this.ctx.createOscillator();
+                    const modGain = this.ctx.createGain();
+                    const outGain = this.ctx.createGain();
+
+                    carrier.type = opts.carrierType || 'sine';
+                    mod.type = opts.modType || 'sine';
+
+                    carrier.frequency.setValueAtTime(freq, now);
+                    mod.frequency.setValueAtTime(freq * ratio, now);
+
+                    modGain.gain.setValueAtTime(modIndex, now);
+                    modGain.gain.exponentialRampToValueAtTime(Math.max(1, modIndex * 0.12), now + modDecay);
+
+                    outGain.gain.setValueAtTime(0.001, now);
+                    outGain.gain.linearRampToValueAtTime(vol, now + attack);
+                    outGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    mod.connect(modGain);
+                    modGain.connect(carrier.frequency);
+                    carrier.connect(outGain);
+
+                    if (opts.pan && this.ctx.createStereoPanner) {
+                        const panner = this.ctx.createStereoPanner();
+                        panner.pan.setValueAtTime(opts.pan, now);
+                        outGain.connect(panner);
+                        panner.connect(this.compressor);
+                    } else {
+                        outGain.connect(this.compressor);
+                    }
+
+                    carrier.start(now);
+                    mod.start(now);
+                    carrier.stop(now + duration + 0.02);
+                    mod.stop(now + duration + 0.02);
+                } catch (e) {}
+            }
+
+            playTone(freq, type, duration, vol = 0.12, slideTo = null, delay = 0, pan = 0) {
+                try {
+                    if (!this.ctx || !this.sfxEnabled || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    if (this.ctx.createStereoPanner) {
+                        const panner = this.ctx.createStereoPanner();
+                        panner.pan.setValueAtTime(pan, now);
+                        osc.connect(gain);
+                        gain.connect(panner);
+                        panner.connect(this.compressor);
+                    } else {
+                        osc.connect(gain);
+                        gain.connect(this.compressor);
+                    }
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                } catch (e) {}
+            }
+
+            playNoise(duration, vol = 0.15, filterFreq = 1200, isSfx = true, delay = 0) {
+                try {
+                    if (!this.ctx || this.ctx.state !== 'running') return;
+                    if (isSfx && !this.sfxEnabled) return;
+                    if (!isSfx && !this.musicEnabled) return;
+
+                    const now = this.ctx.currentTime + delay;
+                    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(filterFreq, now);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.compressor);
+                    noise.start(now);
+                    noise.stop(now + duration + 0.01);
+                } catch (e) {}
+            }
+
+            sfxJump() {
+                this.playTone(210, 'square', 0.16, 0.11, 680);
+                this.playTone(105, 'triangle', 0.16, 0.10, 340);
+            }
+
+            sfxRing() {
+                this.ringPan = -this.ringPan;
+                this.playTone(987.77, 'sine', 0.07, 0.14, null, 0, this.ringPan);
+                this.playTone(1975.53, 'triangle', 0.06, 0.06, null, 0, this.ringPan);
+                this.playTone(1318.51, 'sine', 0.24, 0.14, null, 0.06, this.ringPan);
+                this.playTone(2637.02, 'triangle', 0.20, 0.05, null, 0.06, this.ringPan);
+            }
+
+            sfxRingLoss() {
+                const notes = [1760, 1480, 1975, 1318, 1567, 1174, 1396, 1046];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'square', 0.09, 0.07, n * 0.85, i * 0.035, (i % 2 === 0 ? -0.5 : 0.5));
+                });
+            }
+
+            sfxSpinRev(charge) {
+                const base = 180 + charge * 45;
+                this.playTone(base, 'sawtooth', 0.12, 0.11, base * 1.45);
+                this.playTone(base * 0.5, 'square', 0.12, 0.08, base * 0.72);
+            }
+
+            sfxSpinRelease() {
+                this.playTone(620, 'sawtooth', 0.22, 0.13, 180);
+                this.playNoise(0.18, 0.08, 2200, true);
+            }
+
+            sfxSpring() {
+                this.playTone(260, 'triangle', 0.08, 0.16, 840);
+                this.playTone(840, 'square', 0.16, 0.09, 440, 0.07);
+                this.playTone(440, 'triangle', 0.14, 0.10, 920, 0.18);
+            }
+
+            sfxPop() {
+                this.playNoise(0.18, 0.18, 1600, true);
+                this.playTone(190, 'square', 0.14, 0.12, 55);
+            }
+
+            sfxSkid() {
+                this.playTone(1450, 'sawtooth', 0.11, 0.06, 980);
+                this.playTone(1220, 'square', 0.11, 0.04, 820);
+            }
+
+            sfxCheckpoint() {
+                this.playTone(784, 'square', 0.09, 0.10, null, 0);
+                this.playTone(1046.5, 'square', 0.22, 0.10, null, 0.09);
+            }
+
+            sfxSignpost() {
+                for (let i = 0; i < 6; i++) {
+                    this.playTone(440 + i * 70, 'square', 0.06, 0.09, 320 + i * 50, i * 0.07);
+                }
+            }
+
+            sfxHurt() {
+                this.playTone(220, 'sawtooth', 0.28, 0.14, 70);
+                this.playNoise(0.22, 0.12, 900, true);
+            }
+
+            sfxActClear() {
+                this.stopMusic();
+                const melody = [
+                    { f: 523.25, d: 0.12, t: 0.00 },
+                    { f: 659.25, d: 0.12, t: 0.12 },
+                    { f: 783.99, d: 0.12, t: 0.24 },
+                    { f: 1046.5, d: 0.22, t: 0.36 },
+                    { f: 880.00, d: 0.12, t: 0.60 },
+                    { f: 987.77, d: 0.12, t: 0.72 },
+                    { f: 1046.5, d: 0.45, t: 0.84 }
+                ];
+                melody.forEach(n => {
+                    this.playTone(n.f, 'square', n.d, 0.11, null, n.t);
+                    this.playTone(n.f * 0.5, 'triangle', n.d, 0.10, null, n.t);
+                });
+            }
+
+            startMusic() {
+                try {
+                    this.init();
+                    if (this.isPlayingMusic) return;
+                    this.isPlayingMusic = true;
+                    this.step = 0;
+
+                    const N = {
+                        G2: 98.00, A2: 110.00, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, Fs3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
+                        C4: 261.63, D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
+                        C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77
+                    };
+
+                    // 4-Bar Intro (64 steps)
+                    const introLead = [
+                        N.D5,0,N.B4,0, N.G4,0,N.A4,N.B4, N.C5,0,N.B4,0, N.A4,0,N.G4,0,
+                        N.D5,0,N.B4,0, N.G4,0,N.B4,N.D5, N.E5,0,N.D5,0, N.A4,0,0,0,
+                        N.D5,0,N.B4,0, N.G4,0,N.A4,N.B4, N.C5,0,N.E5,0, N.D5,0,N.B4,0,
+                        N.A4,N.B4,N.C5,N.D5, N.E5,0,N.Fs5,0, N.G5,0,0,0, N.D5,0,0,0
+                    ];
+                    const introBass = [
+                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.G3, N.C3,0,N.C3,0, N.D3,0,N.D3,0,
+                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.B2, N.C3,0,N.D3,0, N.D3,N.A2,N.B2,N.C3,
+                        N.G2,0,N.G3,0, N.G2,N.G2,0,N.G3, N.C3,0,N.C3,0, N.B2,0,N.G2,0,
+                        N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.G3,0, N.D3,0,N.Fs3,0
+                    ];
+
+                    // 8-Bar Section A: Bouncy Syncopated Emerald Hill Main Theme (128 steps)
+                    const secALead = [
+                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.G5,0, N.D5,0,0,0,
+                        N.C5,0,N.D5,N.E5, 0,N.C5,N.A4,0, N.B4,0,N.D5,0, N.G4,0,0,0,
+                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.A5,0, N.G5,0,N.Fs5,0,
+                        N.E5,0,N.D5,N.C5, 0,N.B4,N.A4,0, N.D5,0,0,0, 0,0,N.B4,N.D5,
+
+                        N.G5,0,N.E5,N.D5, 0,N.B4,N.D5,0, N.E5,0,N.G5,0, N.A5,0,0,0,
+                        N.G5,0,N.Fs5,N.E5, 0,N.D5,N.C5,0, N.B4,0,N.D5,0, N.G4,0,0,0,
+                        N.C5,0,N.E5,0, N.G5,0,N.E5,0, N.D5,0,N.B4,0, N.G4,0,N.B4,0,
+                        N.A4,0,N.B4,N.C5, N.D5,0,N.Fs5,0, N.G5,0,0,0, 0,0,0,0
+                    ];
+                    const secABass = [
+                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.C3,0, N.G2,0,N.D3,0,
+                        N.C3,0,N.G2,N.C3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
+                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.A2,0, N.B2,0,N.D3,0,
+                        N.C3,0,N.C3,0, N.A2,0,N.A2,0, N.D3,0,N.A2,N.D3, N.Fs3,0,N.D3,0,
+
+                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.C3,0,N.C3,0, N.D3,0,N.Fs3,0,
+                        N.E3,0,N.B2,N.E3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.B2,0,
+                        N.C3,0,N.C3,0, N.E3,0,N.C3,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
+                        N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.G3,0, N.D3,0,N.B2,0
+                    ];
+
+                    // 8-Bar Section B: Soaring Joyful Chorus (128 steps)
+                    const secBLead = [
+                        N.E5,0,0,N.G5, 0,N.E5,N.D5,0, N.C5,0,0,N.E5, 0,N.D5,N.C5,0,
+                        N.D5,0,0,N.G5, 0,N.Fs5,N.D5,0, N.B4,0,0,0, 0,0,N.B4,N.D5,
+                        N.C5,0,0,N.E5, 0,N.G5,N.A5,0, N.G5,0,0,N.E5, 0,N.D5,N.C5,0,
+                        N.D5,0,N.E5,0, N.Fs5,0,N.A5,0, N.D5,0,0,0, 0,0,N.D5,N.Fs5,
+
+                        N.G5,0,0,N.B5, 0,N.A5,N.G5,0, N.E5,0,0,N.G5, 0,N.E5,N.D5,0,
+                        N.C5,0,0,N.E5, 0,N.G5,N.E5,0, N.D5,0,0,0, 0,0,N.B4,N.D5,
+                        N.E5,0,N.G5,0, N.A5,0,N.G5,0, N.Fs5,0,N.D5,0, N.B4,0,N.G4,0,
+                        N.A4,0,N.D5,0, N.Fs5,0,N.A5,0, N.G5,0,0,0, 0,0,0,0
+                    ];
+                    const secBBass = [
+                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.C3,0,N.G2,N.C3, 0,N.C3,N.A2,0,
+                        N.G2,0,N.D3,N.G2, 0,N.G2,N.B2,0, N.G2,0,N.D3,0, N.B2,0,N.G2,0,
+                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.A2,0,N.E3,N.A2, 0,N.A2,N.C3,0,
+                        N.D3,0,N.A2,N.D3, 0,N.D3,N.Fs3,0, N.D3,0,N.A2,0, N.D3,N.C3,N.B2,N.A2,
+
+                        N.G2,0,N.G3,N.G2, 0,N.G2,N.B2,0, N.E3,0,N.B2,N.E3, 0,N.E3,N.B2,0,
+                        N.C3,0,N.G2,N.C3, 0,N.C3,N.E3,0, N.G2,0,N.D3,0, N.B2,0,N.G2,0,
+                        N.C3,0,N.C3,0, N.A2,0,N.A2,0, N.D3,0,N.D3,0, N.G2,0,N.E3,0,
+                        N.A2,0,N.A2,0, N.D3,0,N.Fs3,0, N.G2,0,N.G3,0, N.D3,0,N.Fs3,0
+                    ];
+
+                    // 8-Bar Bridge: Funky Synth-Solo Breakdown & Slap-Bass Fills (128 steps)
+                    const bridgeLead = [
+                        N.E5,0,N.G5,0, N.E5,N.D5,N.B4,0, N.A4,0,N.B4,N.D5, 0,N.E5,0,0,
+                        N.G5,0,N.A5,0, N.G5,N.E5,N.D5,0, N.B4,0,0,0, 0,0,N.D5,N.E5,
+                        N.Fs5,0,N.E5,0, N.D5,0,N.B4,0, N.C5,0,N.D5,0, N.E5,0,N.G5,0,
+                        N.A5,0,N.G5,N.Fs5, N.E5,0,N.D5,0, N.B4,0,0,0, 0,0,0,0,
+
+                        N.E5,N.G5,N.A5,0, N.G5,0,N.E5,0, N.D5,N.E5,N.G5,0, N.E5,0,N.D5,0,
+                        N.C5,N.D5,N.E5,0, N.D5,0,N.C5,0, N.B4,0,N.D5,0, N.G4,0,0,0,
+                        N.A4,0,N.C5,0, N.E5,0,N.G5,0, N.Fs5,0,N.A5,0, N.D5,0,N.Fs5,0,
+                        N.G5,0,N.Fs5,N.E5, N.D5,N.C5,N.B4,N.A4, N.D5,0,0,0, N.Fs5,0,0,0
+                    ];
+                    const bridgeBass = [
+                        N.E3,0,N.E3,N.G3, 0,N.E3,N.D3,0, N.A2,0,N.A2,N.C3, 0,N.E3,N.D3,0,
+                        N.C3,0,N.C3,N.E3, 0,N.C3,N.A2,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
+                        N.D3,0,N.D3,N.Fs3, 0,N.D3,N.A2,0, N.C3,0,N.C3,N.E3, 0,N.C3,N.G2,0,
+                        N.A2,0,N.A2,N.C3, N.E3,0,N.A2,0, N.D3,0,N.A2,N.B2, N.C3,0,N.D3,0,
+
+                        N.E3,0,N.B2,N.E3, 0,N.G3,N.E3,0, N.B2,0,N.Fs3,N.B2, 0,N.D3,N.B2,0,
+                        N.C3,0,N.G2,N.C3, 0,N.E3,N.C3,0, N.G2,0,N.B2,0, N.D3,0,N.G2,0,
+                        N.A2,0,N.A2,N.C3, 0,N.E3,N.A2,0, N.D3,0,N.D3,N.Fs3, 0,N.A3,N.D3,0,
+                        N.D3,N.D3,0,N.D3, N.A2,N.B2,N.C3,N.D3, N.D3,0,N.A2,0, N.D3,0,0,0
+                    ];
+
+                    const fullLead = [...introLead, ...secALead, ...secBLead, ...bridgeLead];
+                    const fullBass = [...introBass, ...secABass, ...secBBass, ...bridgeBass];
+                    const TOTAL_STEPS = fullLead.length;
+
+                    this.musicTimer = setInterval(() => {
+                        try {
+                            if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+                            const idx = this.step;
+                            const barStep = idx % 16;
+
+                            const lf = fullLead[idx];
+                            if (lf > 0) {
+                                this.playFM(lf, 0.16, {
+                                    ratio: 1.0, modIndex: 130, modDecay: 0.09, vol: 0.095, attack: 0.006, pan: -0.15
+                                });
+                                if (barStep % 4 === 0) {
+                                    this.playFM(lf * 0.5, 0.14, {
+                                        ratio: 2.0, modIndex: 65, modDecay: 0.06, vol: 0.045, pan: 0.2
+                                    });
+                                }
+                            }
+
+                            const bf = fullBass[idx];
+                            if (bf > 0) {
+                                this.playFM(bf, 0.13, {
+                                    ratio: 2.0, modIndex: 280, modDecay: 0.045, vol: 0.14, attack: 0.004
+                                });
+                            }
+
+                            if (idx >= 64 && (barStep === 2 || barStep === 6 || barStep === 10 || barStep === 14)) {
+                                const root = bf > 0 ? bf * 2 : 196.0;
+                                this.playFM(root * 1.25, 0.08, { ratio: 3.0, modIndex: 55, modDecay: 0.04, vol: 0.032, pan: 0.35 });
+                            }
+
+                            const now = this.ctx.currentTime;
+                            if (barStep === 0 || barStep === 6 || barStep === 8) {
+                                const osc = this.ctx.createOscillator();
+                                const gain = this.ctx.createGain();
+                                osc.type = 'sine';
+                                osc.frequency.setValueAtTime(145, now);
+                                osc.frequency.exponentialRampToValueAtTime(36, now + 0.075);
+                                gain.gain.setValueAtTime(0.16, now);
+                                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                                osc.connect(gain);
+                                gain.connect(this.compressor);
+                                osc.start(now);
+                                osc.stop(now + 0.095);
+                            }
+                            if (barStep === 4 || barStep === 12) {
+                                this.playNoise(0.085, 0.08, 2600, false);
+                                this.playFM(195, 0.06, { ratio: 1.5, modIndex: 90, modDecay: 0.03, vol: 0.06 });
+                            } else if (barStep % 2 === 1) {
+                                this.playNoise(0.025, 0.026, 6800, false);
+                            }
+
+                            this.step++;
+                            if (this.step >= TOTAL_STEPS) this.step = 64;
+                        } catch (e) {}
+                    }, 110);
+                } catch (e) {}
+            }
+
+            stopMusic() {
+                if (this.musicTimer) {
+                    clearInterval(this.musicTimer);
+                    this.musicTimer = null;
+                }
+                this.isPlayingMusic = false;
+            }
+        }
+
+        const audio = new GenesisAudio();
+
+        // =========================================================================
+        // 4. INPUT MANAGER (KEYBOARD + TOUCH + ENTER/SPACE START)
+        // =========================================================================
+        const keys = { left: false, right: false, down: false, jump: false, jumpPressed: false };
+
+        function handleKey(e, isDown) {
+            const code = e.code;
+            if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(code)) {
+                e.preventDefault();
+            }
+
+            // Allow Enter or Space on title / clear / gameover screens to start immediately
+            if (isDown && (code === 'Enter' || code === 'Space')) {
+                if (gameState === 'title') {
+                    startGame();
+                    return;
+                } else if (gameState === 'gameover' || (gameState === 'clear' && !clearOverlay.classList.contains('hidden'))) {
+                    startGame();
+                    return;
+                }
+            }
+
+            if (code === 'ArrowLeft' || code === 'KeyA') keys.left = isDown;
+            if (code === 'ArrowRight' || code === 'KeyD') keys.right = isDown;
+            if (code === 'ArrowDown' || code === 'KeyS') keys.down = isDown;
+            if (code === 'Space' || code === 'KeyZ' || code === 'KeyX' || code === 'ArrowUp' || code === 'KeyW') {
+                if (isDown && !keys.jump) keys.jumpPressed = true;
+                keys.jump = isDown;
+            }
+        }
+
+        window.addEventListener('keydown', e => handleKey(e, true), { passive: false });
+        window.addEventListener('keyup', e => handleKey(e, false), { passive: false });
+
+        function bindTouch(id, keyName, isJump = false) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const press = (e) => {
+                e.preventDefault();
+                if (isJump && !keys.jump) keys.jumpPressed = true;
+                keys[keyName] = true;
+                el.classList.add('active');
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                el.classList.remove('active');
+            };
+            el.addEventListener('touchstart', press, { passive: false });
+            el.addEventListener('touchend', release, { passive: false });
+            el.addEventListener('touchcancel', release, { passive: false });
+            el.addEventListener('mousedown', press);
+            el.addEventListener('mouseup', release);
+            el.addEventListener('mouseleave', release);
+        }
+
+        bindTouch('touchLeft', 'left');
+        bindTouch('touchRight', 'right');
+        bindTouch('touchDown', 'down');
+        bindTouch('touchJump', 'jump', true);
+
+        // =========================================================================
+        // 5. EMERALD HILL ZONE TERRAIN & LEVEL OBJECTS
+        // =========================================================================
+        const loopDef = {
+            cx: 2650,
+            cy: 118,
+            r: 58,
+            groundY: 176
+        };
+
+        function getTerrainY(x) {
+            if (x < 0) return 176;
+            if (x < 680) return 176;
+            if (x < 1180) return 176 - Math.sin(((x - 680) / 500) * Math.PI) * 34;
+            if (x < 1460) return 176;
+            if (x < 1760) return 240; // First bridge gap
+            if (x < 2280) return 176 - Math.sin(((x - 1760) / 520) * Math.PI) * 26;
+            if (x < 3060) return 176; // Flat runway through Loop-de-Loop
+            if (x < 3580) return 176 - Math.sin(((x - 3060) / 520) * Math.PI) * 44;
+            if (x < 4060) return 176 + Math.sin(((x - 3580) / 480) * Math.PI) * 16;
+            if (x < 4360) return 240; // Second bridge gap
+            if (x < 5080) return 176 - Math.sin(((x - 4360) / 720) * Math.PI) * 38;
+            if (x < 5620) return 176;
+            if (x < 6260) return 176 - Math.sin(((x - 5620) / 640) * Math.PI) * 48;
+            if (x < 6880) return 176 - Math.sin(((x - 6260) / 620) * Math.PI) * 24;
+            if (x < 7460) return 176 - Math.sin(((x - 6880) / 580) * Math.PI) * 32;
+            return 176;
+        }
+
+        function getTerrainSlope(x) {
+            const y1 = getTerrainY(x - 4);
+            const y2 = getTerrainY(x + 4);
+            if (y1 > 215 || y2 > 215) return 0;
+            return Math.atan2(y2 - y1, 8);
+        }
+
+        const platforms = [
+            { x: 1460, y: 176, w: 300, type: 'bridge' },
+            { x: 4060, y: 176, w: 300, type: 'bridge' },
+            { x: 920,  y: 108, w: 120, type: 'ledge' },
+            { x: 1960, y: 112, w: 140, type: 'ledge' },
+            { x: 3320, y: 92,  w: 160, type: 'ledge' },
+            { x: 4720, y: 104, w: 150, type: 'ledge' },
+            { x: 5860, y: 94,  w: 180, type: 'ledge' },
+            { x: 6520, y: 112, w: 130, type: 'ledge' }
+        ];
+
+        const palmTrees = [
+            160, 460, 820, 1280, 1880, 2240, 2980, 3440, 3880,
+            4520, 4960, 5420, 6080, 6680, 7280, 7720, 8180
+        ];
+
+        const flowers = [];
+        for (let fx = 120; fx < LEVEL_LENGTH - 300; fx += 210) {
+            const fy = getTerrainY(fx);
+            if (fy < 210) flowers.push({ x: fx, y: fy, phase: fx * 0.05 });
+        }
+
+        let levelRings = [];
+        let scatteredRings = [];
+        let badniks = [];
+        let springs = [];
+        let monitors = [];
+        let particles = [];
+        let checkpoints = [];
+        let signpost = { x: 8050, y: 176, triggered: false, spinTimer: 0 };
+
+        function buildLevelEntities() {
+            levelRings = [];
+            scatteredRings = [];
+            particles = [];
+
+            const addRingLine = (startX, count, spacing, yOffset = -18, arcHeight = 0) => {
+                for (let i = 0; i < count; i++) {
+                    const rx = startX + i * spacing;
+                    const base = getTerrainY(rx);
+                    const yBase = base > 215 ? 176 : base;
+                    const arc = arcHeight ? -Math.sin((i / Math.max(1, count - 1)) * Math.PI) * arcHeight : 0;
+                    levelRings.push({ x: rx, y: yBase + yOffset + arc, collected: false });
+                }
+            };
+
+            addRingLine(260, 6, 22, -16);
+            addRingLine(760, 7, 22, -18, 22);
+            addRingLine(935, 5, 22, -84);
+            addRingLine(1520, 6, 28, -22, 18);
+            addRingLine(1980, 5, 24, -80);
+
+            // Loop-de-Loop inner ring arc
+            for (let i = 0; i < 10; i++) {
+                const a = Math.PI * 0.5 - (i / 10) * Math.PI * 2;
+                levelRings.push({
+                    x: loopDef.cx + Math.cos(a) * (loopDef.r - 12),
+                    y: loopDef.cy + Math.sin(a) * (loopDef.r - 12),
+                    collected: false
+                });
+            }
+
+            addRingLine(3160, 6, 22, -20, 28);
+            addRingLine(3340, 6, 22, -96);
+            addRingLine(3720, 6, 22, -16);
+            addRingLine(4110, 6, 28, -24, 20);
+            addRingLine(4740, 5, 24, -88);
+            addRingLine(5220, 8, 22, -18);
+            addRingLine(5880, 6, 24, -98);
+            addRingLine(6420, 6, 22, -22, 24);
+            addRingLine(7040, 8, 22, -18);
+            addRingLine(7620, 6, 22, -16);
+
+            badniks = [
+                { type: 'motobug', x: 610,  y: 176, minX: 480,  maxX: 660,  vx: -0.9, alive: true },
+                { type: 'buzzer',  x: 1120, y: 108, minX: 980,  maxX: 1240, vx: -1.1, alive: true, baseY: 108 },
+                { type: 'masher',  x: 1610, y: 215, baseY: 215, vy: 0, alive: true, timer: 20 },
+                { type: 'motobug', x: 2180, y: 176, minX: 2050, maxX: 2300, vx: -1.0, alive: true },
+                { type: 'motobug', x: 3540, y: 176, minX: 3420, maxX: 3680, vx: -1.1, alive: true },
+                { type: 'buzzer',  x: 3890, y: 112, minX: 3740, maxX: 4000, vx: -1.2, alive: true, baseY: 112 },
+                { type: 'masher',  x: 4210, y: 215, baseY: 215, vy: 0, alive: true, timer: 45 },
+                { type: 'motobug', x: 5180, y: 176, minX: 5040, maxX: 5360, vx: -1.1, alive: true },
+                { type: 'buzzer',  x: 5620, y: 104, minX: 5480, maxX: 5760, vx: -1.2, alive: true, baseY: 104 },
+                { type: 'motobug', x: 6720, y: 176, minX: 6580, maxX: 6880, vx: -1.2, alive: true },
+                { type: 'buzzer',  x: 7360, y: 108, minX: 7220, maxX: 7480, vx: -1.3, alive: true, baseY: 108 }
+            ];
+
+            springs = [
+                { x: 865,  y: getTerrainY(865),  power: -9.2, color: '#E82020', bounceTimer: 0 },
+                { x: 1910, y: getTerrainY(1910), power: -8.6, color: '#F8D020', bounceTimer: 0 },
+                { x: 3260, y: getTerrainY(3260), power: -9.8, color: '#E82020', bounceTimer: 0 },
+                { x: 4660, y: getTerrainY(4660), power: -9.2, color: '#E82020', bounceTimer: 0 },
+                { x: 5800, y: getTerrainY(5800), power: -9.8, color: '#E82020', bounceTimer: 0 }
+            ];
+
+            monitors = [
+                { x: 980,  y: 108, kind: 'rings',  broken: false },
+                { x: 2040, y: 112, kind: 'shield', broken: false },
+                { x: 4800, y: 104, kind: 'rings',  broken: false },
+                { x: 5960, y: 94,  kind: 'shield', broken: false }
+            ];
+
+            checkpoints = [
+                { x: 3120, y: 176, active: false },
+                { x: 5540, y: 176, active: false }
+            ];
+
+            signpost = { x: 8050, y: 176, triggered: false, spinTimer: 0 };
+        }
+
+        // =========================================================================
+        // 6. GAME STATE & SONIC 2 PHYSICS
+        // =========================================================================
+        let gameState = 'title'; // 'title' | 'playing' | 'clear' | 'gameover'
+        let frameCount = 0;
+        let score = 0;
+        let rings = 0;
+        let lives = 3;
+        let levelTimerFrames = 0;
+        let cameraX = 0;
+        let respawnX = 90;
+        let respawnY = 148;
+        let titleCardTimer = 0;
+
+        const sonic = {
+            x: 90, y: 148, vx: 0, vy: 0,
+            facing: 1, grounded: false, rolling: false, crouching: false, skidding: false,
+            spindash: false, spindashCharge: 0,
+            angle: 0, animFrame: 0, idleTimer: 0,
+            invulnTimer: 0, hurtTimer: 0, shield: false, dead: false,
+            inLoop: false, loopAngle: 0, loopProgress: 0, loopSpeed: 0, loopDir: 1, loopCooldown: 0
+        };
+
+        const PHYS = {
+            ACCEL: 0.14,
+            DECEL: 0.42,
+            FRIC: 0.085,
+            TOP_SPEED: 6.8,
+            MAX_SPEED: 11.8,
+            AIR_ACCEL: 0.18,
+            GRAVITY: 0.25,
+            JUMP_FORCE: -6.9,
+            ROLL_FRIC: 0.032,
+            SLOPE_FACTOR: 0.13
+        };
+
+        function spawnParticles(x, y, color, count = 6, spread = 2.6) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * spread * 2,
+                    vy: (Math.random() - 0.8) * spread * 2,
+                    life: 18 + Math.random() * 14,
+                    maxLife: 32,
+                    color,
+                    size: 2 + Math.floor(Math.random() * 2)
+                });
+            }
+        }
+
+        function resetSonicAtCheckpoint() {
+            sonic.x = respawnX;
+            sonic.y = respawnY;
+            sonic.vx = 0;
+            sonic.vy = 0;
+            sonic.facing = 1;
+            sonic.grounded = false;
+            sonic.rolling = false;
+            sonic.crouching = false;
+            sonic.skidding = false;
+            sonic.spindash = false;
+            sonic.spindashCharge = 0;
+            sonic.angle = 0;
+            sonic.invulnTimer = 90;
+            sonic.hurtTimer = 0;
+            sonic.dead = false;
+            sonic.inLoop = false;
+            sonic.loopCooldown = 0;
+            cameraX = Math.max(0, sonic.x - 130);
+        }
+
+        // =========================================================================
+        // 7. UI OVERLAYS & 100% RELIABLE START / RESTART LOGIC
+        // =========================================================================
+        const startOverlay = document.getElementById('startOverlay');
+        const clearOverlay = document.getElementById('clearOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const tallyText = document.getElementById('tallyText');
+        const btnStartGame = document.getElementById('btnStartGame');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const btnRetryGame = document.getElementById('btnRetryGame');
+        const btnRestart = document.getElementById('btnRestart');
+        const btnMusic = document.getElementById('btnMusic');
+        const btnSfx = document.getElementById('btnSfx');
+
+        function startGame() {
+            try {
+                score = 0;
+                rings = 0;
+                lives = 3;
+                levelTimerFrames = 0;
+                respawnX = 90;
+                respawnY = 148;
+                titleCardTimer = 140;
+
+                buildLevelEntities();
+                resetSonicAtCheckpoint();
+
+                startOverlay.classList.add('hidden');
+                clearOverlay.classList.add('hidden');
+                gameOverOverlay.classList.add('hidden');
+
+                gameState = 'playing';
+
+                // Focus canvas so keyboard controls work immediately without another click
+                try {
+                    canvas.focus();
+                    window.focus();
+                } catch (e) {}
+
+                // Initialize & start Web Audio safely (never blocks game start)
+                try {
+                    audio.init();
+                    audio.stopMusic();
+                    if (audio.musicEnabled) audio.startMusic();
+                } catch (e) {}
+            } catch (err) {
+                // Fallback safety: ensure overlay hides even on unexpected error
+                startOverlay.classList.add('hidden');
+                gameState = 'playing';
+            }
+        }
+
+        // Bind both click and pointerdown/touchend safely (debounced so it fires once)
+        let lastStartTrigger = 0;
+        function triggerStart(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const now = Date.now();
+            if (now - lastStartTrigger < 250) return;
+            lastStartTrigger = now;
+            startGame();
+        }
+
+        btnStartGame.addEventListener('click', triggerStart);
+        btnStartGame.addEventListener('pointerdown', triggerStart);
+        btnPlayAgain.addEventListener('click', triggerStart);
+        btnRetryGame.addEventListener('click', triggerStart);
+        btnRestart.addEventListener('click', triggerStart);
+
+        btnMusic.addEventListener('click', () => {
+            audio.init();
+            audio.musicEnabled = !audio.musicEnabled;
+            btnMusic.textContent = audio.musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
+            btnMusic.classList.toggle('muted', !audio.musicEnabled);
+            if (audio.musicEnabled && gameState === 'playing') audio.startMusic();
+            else audio.stopMusic();
+            try { canvas.focus(); } catch (e) {}
+        });
+
+        btnSfx.addEventListener('click', () => {
+            audio.init();
+            audio.sfxEnabled = !audio.sfxEnabled;
+            btnSfx.textContent = audio.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+            btnSfx.classList.toggle('muted', !audio.sfxEnabled);
+            try { canvas.focus(); } catch (e) {}
+        });
+
+        // =========================================================================
+        // 8. CORE UPDATE LOOP (SONIC 2 PHYSICS + FIXED SINGLE-REV LOOP-DE-LOOP)
+        // =========================================================================
+        function hurtSonic() {
+            if (sonic.invulnTimer > 0 || sonic.dead || gameState !== 'playing') return;
+            if (sonic.shield) {
+                sonic.shield = false;
+                sonic.invulnTimer = 90;
+                sonic.hurtTimer = 28;
+                sonic.vx = -sonic.facing * 2.4;
+                sonic.vy = -4.2;
+                sonic.grounded = false;
+                sonic.rolling = false;
+                audio.sfxHurt();
+                spawnParticles(sonic.x, sonic.y, '#4088FF', 10, 3.2);
+                return;
+            }
+            if (rings > 0) {
+                const dropCount = Math.min(rings, 24);
+                rings = 0;
+                audio.sfxRingLoss();
+                for (let i = 0; i < dropCount; i++) {
+                    const ang = (Math.PI * 0.15) + (i / dropCount) * (Math.PI * 0.7);
+                    const spd = 2.6 + (i % 3) * 1.1;
+                    scatteredRings.push({
+                        x: sonic.x,
+                        y: sonic.y - 6,
+                        vx: Math.cos(ang) * spd * (i % 2 === 0 ? 1 : -1),
+                        vy: -Math.sin(ang) * spd - 1.5,
+                        life: 240,
+                        pickupDelay: 25
+                    });
+                }
+                sonic.invulnTimer = 110;
+                sonic.hurtTimer = 32;
+                sonic.vx = -sonic.facing * 2.5;
+                sonic.vy = -4.5;
+                sonic.grounded = false;
+                sonic.rolling = false;
+            } else {
+                killSonic();
+            }
+        }
+
+        function killSonic() {
+            if (sonic.dead) return;
+            sonic.dead = true;
+            sonic.vx = 0;
+            sonic.vy = -6.8;
+            sonic.grounded = false;
+            sonic.inLoop = false;
+            audio.sfxHurt();
+            setTimeout(() => {
+                lives--;
+                if (lives > 0) {
+                    rings = 0;
+                    resetSonicAtCheckpoint();
+                } else {
+                    gameState = 'gameover';
+                    audio.stopMusic();
+                    gameOverOverlay.classList.remove('hidden');
+                }
+            }, 1300);
+        }
+
+        function updateGame() {
+            frameCount++;
+            if (gameState !== 'playing') return;
+
+            levelTimerFrames++;
+            if (titleCardTimer > 0) titleCardTimer--;
+            if (sonic.invulnTimer > 0) sonic.invulnTimer--;
+            if (sonic.hurtTimer > 0) sonic.hurtTimer--;
+            if (sonic.loopCooldown > 0) sonic.loopCooldown--;
+
+            if (sonic.dead) {
+                sonic.vy += PHYS.GRAVITY;
+                sonic.y += sonic.vy;
+                keys.jumpPressed = false;
+                return;
+            }
+
+            // --- FIXED SINGLE-REVOLUTION LOOP-DE-LOOP STATE MACHINE ---
+            if (sonic.inLoop) {
+                const angularStep = (sonic.loopSpeed / loopDef.r);
+                sonic.loopProgress += angularStep;
+
+                // Exact single revolution: 0 to 2π
+                if (sonic.loopProgress >= Math.PI * 2) {
+                    sonic.inLoop = false;
+                    sonic.loopCooldown = 55;
+                    sonic.angle = 0;
+                    sonic.grounded = true;
+                    sonic.y = loopDef.groundY - 16;
+                    sonic.x = loopDef.cx + sonic.loopDir * (loopDef.r * 0.45);
+                    sonic.vx = sonic.loopDir * Math.max(5.8, sonic.loopSpeed);
+                    sonic.vy = 0;
+                } else {
+                    const theta = Math.PI * 0.5 - sonic.loopDir * sonic.loopProgress;
+                    sonic.x = loopDef.cx + Math.cos(theta) * (loopDef.r - 12);
+                    sonic.y = loopDef.cy + Math.sin(theta) * (loopDef.r - 12);
+                    sonic.angle = -sonic.loopDir * sonic.loopProgress;
+                    sonic.animFrame += 0.45;
+                }
+            } else {
+                // --- STANDARD SONIC 2 GROUND & AIR PHYSICS ---
+                if (sonic.grounded) {
+                    const slope = getTerrainSlope(sonic.x);
+                    sonic.angle = slope;
+
+                    if (sonic.spindash) {
+                        sonic.vx = 0;
+                        if (keys.jumpPressed) {
+                            sonic.spindashCharge = Math.min(8, sonic.spindashCharge + 2);
+                            audio.sfxSpinRev(sonic.spindashCharge);
+                            spawnParticles(sonic.x - sonic.facing * 10, sonic.y + 12, '#FFFFFF', 4, 1.8);
+                        }
+                        if (!keys.down) {
+                            sonic.spindash = false;
+                            sonic.rolling = true;
+                            sonic.vx = sonic.facing * (7.2 + sonic.spindashCharge * 0.55);
+                            sonic.spindashCharge = 0;
+                            audio.sfxSpinRelease();
+                        }
+                    } else if (keys.down && Math.abs(sonic.vx) < 0.7) {
+                        sonic.crouching = true;
+                        sonic.vx *= 0.85;
+                        if (keys.jumpPressed) {
+                            sonic.spindash = true;
+                            sonic.crouching = false;
+                            sonic.spindashCharge = 2;
+                            audio.sfxSpinRev(2);
+                        }
+                    } else {
+                        sonic.crouching = false;
+
+                        if (keys.down && !sonic.rolling && Math.abs(sonic.vx) >= 1.2) {
+                            sonic.rolling = true;
+                        }
+
+                        if (sonic.rolling) {
+                            sonic.vx += Math.sin(slope) * PHYS.SLOPE_FACTOR * 1.4;
+                            if (sonic.vx > 0) sonic.vx = Math.max(0, sonic.vx - PHYS.ROLL_FRIC);
+                            else if (sonic.vx < 0) sonic.vx = Math.min(0, sonic.vx + PHYS.ROLL_FRIC);
+                            if (Math.abs(sonic.vx) < 0.45) sonic.rolling = false;
+                        } else {
+                            sonic.skidding = false;
+                            if (keys.left) {
+                                if (sonic.vx > 0.8) {
+                                    sonic.vx -= PHYS.DECEL;
+                                    sonic.skidding = true;
+                                    if (frameCount % 6 === 0) audio.sfxSkid();
+                                } else {
+                                    sonic.facing = -1;
+                                    sonic.vx = Math.max(-PHYS.TOP_SPEED, sonic.vx - PHYS.ACCEL);
+                                }
+                            } else if (keys.right) {
+                                if (sonic.vx < -0.8) {
+                                    sonic.vx += PHYS.DECEL;
+                                    sonic.skidding = true;
+                                    if (frameCount % 6 === 0) audio.sfxSkid();
+                                } else {
+                                    sonic.facing = 1;
+                                    sonic.vx = Math.min(PHYS.TOP_SPEED, sonic.vx + PHYS.ACCEL);
+                                }
+                            } else {
+                                if (Math.abs(sonic.vx) <= PHYS.FRIC) sonic.vx = 0;
+                                else sonic.vx -= Math.sign(sonic.vx) * PHYS.FRIC;
+                            }
+                            sonic.vx += Math.sin(slope) * PHYS.SLOPE_FACTOR;
+                        }
+
+                        if (keys.jumpPressed) {
+                            sonic.vy = PHYS.JUMP_FORCE;
+                            sonic.grounded = false;
+                            sonic.rolling = true;
+                            sonic.crouching = false;
+                            sonic.skidding = false;
+                            audio.sfxJump();
+                        }
+                    }
+                } else {
+                    // Air Control
+                    sonic.angle *= 0.85;
+                    if (sonic.hurtTimer === 0) {
+                        if (keys.left) {
+                            sonic.facing = -1;
+                            sonic.vx = Math.max(-PHYS.TOP_SPEED, sonic.vx - PHYS.AIR_ACCEL);
+                        } else if (keys.right) {
+                            sonic.facing = 1;
+                            sonic.vx = Math.min(PHYS.TOP_SPEED, sonic.vx + PHYS.AIR_ACCEL);
+                        }
+                        if (!keys.jump && sonic.vy < -3.6) sonic.vy = -3.6;
+                    }
+                    sonic.vy = Math.min(9.5, sonic.vy + PHYS.GRAVITY);
+                }
+
+                sonic.vx = Math.max(-PHYS.MAX_SPEED, Math.min(PHYS.MAX_SPEED, sonic.vx));
+                const prevY = sonic.y;
+                sonic.x += sonic.vx;
+                sonic.y += sonic.vy;
+
+                if (sonic.x < 16) { sonic.x = 16; sonic.vx = 0; }
+                if (sonic.x > LEVEL_LENGTH - 24) { sonic.x = LEVEL_LENGTH - 24; sonic.vx = 0; }
+
+                // Check Loop-de-Loop Entry (requires speed >= 4.2 & cooldown === 0)
+                if (
+                    sonic.grounded &&
+                    sonic.loopCooldown === 0 &&
+                    Math.abs(sonic.x - loopDef.cx) < 16 &&
+                    Math.abs(sonic.vx) >= 4.2
+                ) {
+                    sonic.inLoop = true;
+                    sonic.loopDir = Math.sign(sonic.vx);
+                    sonic.loopSpeed = Math.max(5.6, Math.abs(sonic.vx));
+                    sonic.loopProgress = 0;
+                    sonic.loopAngle = Math.PI * 0.5;
+                } else {
+                    // Ground & Platform Collision
+                    let landed = false;
+                    for (const p of platforms) {
+                        if (sonic.x >= p.x - 6 && sonic.x <= p.x + p.w + 6) {
+                            const sag = p.type === 'bridge'
+                                ? Math.sin(((sonic.x - p.x) / p.w) * Math.PI) * 5
+                                : 0;
+                            const topY = p.y + sag;
+                            if (sonic.vy >= 0 && prevY + 16 <= topY + 8 && sonic.y + 16 >= topY) {
+                                sonic.y = topY - 16;
+                                sonic.vy = 0;
+                                sonic.grounded = true;
+                                sonic.rolling = false;
+                                landed = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!landed) {
+                        const ty = getTerrainY(sonic.x);
+                        if (ty < 215 && sonic.vy >= 0 && sonic.y + 16 >= ty - 2 && prevY + 16 <= ty + 18) {
+                            sonic.y = ty - 16;
+                            sonic.vy = 0;
+                            sonic.grounded = true;
+                            if (Math.abs(sonic.vx) < 0.8) sonic.rolling = false;
+                            landed = true;
+                        } else if (sonic.grounded && ty < 215 && Math.abs((sonic.y + 16) - ty) <= 14) {
+                            sonic.y = ty - 16;
+                            sonic.vy = 0;
+                            landed = true;
+                        } else {
+                            sonic.grounded = false;
+                        }
+                    }
+                }
+
+                if (sonic.y > VIEW_H + 36) killSonic();
+
+                if (Math.abs(sonic.vx) > 0.2) {
+                    sonic.animFrame += Math.abs(sonic.vx) * 0.08 + 0.08;
+                    sonic.idleTimer = 0;
+                } else {
+                    sonic.idleTimer++;
+                }
+            }
+
+            // --- COLLECT LEVEL RINGS ---
+            for (const r of levelRings) {
+                if (!r.collected && Math.hypot(sonic.x - r.x, sonic.y - r.y) < 18) {
+                    r.collected = true;
+                    rings++;
+                    score += 10;
+                    audio.sfxRing();
+                    spawnParticles(r.x, r.y, '#FCE020', 5, 1.8);
+                }
+            }
+
+            // --- SCATTERED RINGS ---
+            for (let i = scatteredRings.length - 1; i >= 0; i--) {
+                const sr = scatteredRings[i];
+                sr.life--;
+                if (sr.pickupDelay > 0) sr.pickupDelay--;
+                sr.vy += 0.16;
+                sr.x += sr.vx;
+                sr.y += sr.vy;
+                const ty = getTerrainY(sr.x);
+                if (ty < 215 && sr.y + 6 >= ty) {
+                    sr.y = ty - 6;
+                    sr.vy = -Math.abs(sr.vy) * 0.72;
+                }
+                if (sr.pickupDelay === 0 && Math.hypot(sonic.x - sr.x, sonic.y - sr.y) < 18) {
+                    rings++;
+                    score += 10;
+                    audio.sfxRing();
+                    scatteredRings.splice(i, 1);
+                    continue;
+                }
+                if (sr.life <= 0) scatteredRings.splice(i, 1);
+            }
+
+            // --- SPRINGS ---
+            for (const sp of springs) {
+                if (sp.bounceTimer > 0) sp.bounceTimer--;
+                if (Math.abs(sonic.x - sp.x) < 16 && Math.abs((sonic.y + 14) - sp.y) < 14 && sonic.vy >= -1) {
+                    sonic.vy = sp.power;
+                    sonic.grounded = false;
+                    sonic.rolling = false;
+                    sp.bounceTimer = 14;
+                    audio.sfxSpring();
+                }
+            }
+
+            // --- MONITORS ---
+            const attacking = sonic.rolling || sonic.spindash || (!sonic.grounded && sonic.vy > 0);
+            for (const m of monitors) {
+                if (m.broken) continue;
+                if (Math.abs(sonic.x - m.x) < 18 && Math.abs(sonic.y - (m.y - 12)) < 20) {
+                    if (attacking) {
+                        m.broken = true;
+                        if (!sonic.grounded) sonic.vy = -4.5;
+                        audio.sfxPop();
+                        spawnParticles(m.x, m.y - 12, '#FFFFFF', 10, 2.8);
+                        if (m.kind === 'rings') { rings += 10; score += 100; audio.sfxRing(); }
+                        else if (m.kind === 'shield') { sonic.shield = true; }
+                    }
+                }
+            }
+
+            // --- BADNIKS ---
+            for (const b of badniks) {
+                if (!b.alive) continue;
+                if (b.type === 'motobug') {
+                    b.x += b.vx;
+                    if (b.x < b.minX || b.x > b.maxX) b.vx = -b.vx;
+                    b.y = getTerrainY(b.x) - 8;
+                } else if (b.type === 'buzzer') {
+                    b.x += b.vx;
+                    if (b.x < b.minX || b.x > b.maxX) b.vx = -b.vx;
+                    b.y = b.baseY + Math.sin(frameCount * 0.08) * 10;
+                } else if (b.type === 'masher') {
+                    b.timer--;
+                    if (b.timer <= 0 && b.y >= b.baseY) {
+                        b.vy = -6.2;
+                        b.timer = 110;
+                    }
+                    b.vy += 0.18;
+                    b.y += b.vy;
+                    if (b.y > b.baseY) { b.y = b.baseY; b.vy = 0; }
+                }
+
+                if (Math.hypot(sonic.x - b.x, sonic.y - b.y) < 18) {
+                    if (attacking || sonic.inLoop) {
+                        b.alive = false;
+                        score += 100;
+                        if (!sonic.grounded && !sonic.inLoop) sonic.vy = -5.2;
+                        audio.sfxPop();
+                        spawnParticles(b.x, b.y, '#FFFFFF', 12, 3.0);
+                        spawnParticles(b.x, b.y, '#FCE020', 6, 2.2);
+                    } else {
+                        hurtSonic();
+                    }
+                }
+            }
+
+            // --- CHECKPOINTS ---
+            for (const cp of checkpoints) {
+                if (!cp.active && Math.abs(sonic.x - cp.x) < 18 && Math.abs(sonic.y - (cp.y - 20)) < 28) {
+                    cp.active = true;
+                    respawnX = cp.x;
+                    respawnY = cp.y - 20;
+                    audio.sfxCheckpoint();
+                    spawnParticles(cp.x, cp.y - 30, '#E82020', 8, 2.2);
+                }
+            }
+
+            // --- GOAL SIGNPOST ---
+            if (!signpost.triggered && sonic.x >= signpost.x) {
+                signpost.triggered = true;
+                signpost.spinTimer = 75;
+                audio.sfxSignpost();
+                setTimeout(() => {
+                    gameState = 'clear';
+                    const secs = Math.floor(levelTimerFrames / 60);
+                    const timeBonus = Math.max(500, 10000 - secs * 100);
+                    const ringBonus = rings * 100;
+                    score += timeBonus + ringBonus;
+                    audio.sfxActClear();
+                    tallyText.innerHTML =
+                        `RING BONUS ...... ${ringBonus}<br>` +
+                        `TIME BONUS ...... ${timeBonus}<br>` +
+                        `TOTAL SCORE ..... ${score}`;
+                    clearOverlay.classList.remove('hidden');
+                }, 1300);
+            }
+            if (signpost.spinTimer > 0) signpost.spinTimer--;
+
+            // --- PARTICLES ---
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Smooth Sonic 2 Look-Ahead Camera
+            const targetCamX = Math.max(0, Math.min(LEVEL_LENGTH - VIEW_W, sonic.x - 145 + sonic.facing * 24));
+            cameraX += (targetCamX - cameraX) * 0.18;
+
+            keys.jumpPressed = false;
+        }
+
+        // =========================================================================
+        // 9. 4-LAYER PARALLAX BACKGROUND & EMERALD HILL RENDERER
+        // =========================================================================
+        function drawBackground() {
+            // Layer 1: Bright Tropical Sky
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 140);
+            skyGrad.addColorStop(0, '#1848C8');
+            skyGrad.addColorStop(0.55, '#3888F8');
+            skyGrad.addColorStop(1, '#88D0FF');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+            // Distant Clouds
+            const cloudOffset = -(cameraX * 0.08 + frameCount * 0.12) % 440;
+            ctx.fillStyle = '#FFFFFF';
+            for (let i = -1; i < 3; i++) {
+                const cx = cloudOffset + i * 220;
+                ctx.fillRect(cx + 20, 22, 72, 10);
+                ctx.fillRect(cx + 34, 14, 44, 8);
+                ctx.fillStyle = '#C8E8FF';
+                ctx.fillRect(cx + 16, 30, 80, 4);
+                ctx.fillStyle = '#FFFFFF';
+            }
+
+            // Layer 2: Distant Emerald Mountains & Animated Waterfalls
+            const mtnOffset = -(cameraX * 0.16) % 200;
+            for (let i = -1; i < 4; i++) {
+                const mx = mtnOffset + i * 200;
+                ctx.fillStyle = '#287858';
+                ctx.beginPath();
+                ctx.moveTo(mx, 142);
+                ctx.lineTo(mx + 60, 74);
+                ctx.lineTo(mx + 120, 142);
+                ctx.fill();
+
+                ctx.fillStyle = '#389868';
+                ctx.beginPath();
+                ctx.moveTo(mx + 80, 142);
+                ctx.lineTo(mx + 145, 84);
+                ctx.lineTo(mx + 210, 142);
+                ctx.fill();
+
+                // Animated Waterfall Strip
+                ctx.fillStyle = '#68C8FF';
+                ctx.fillRect(mx + 140, 96, 12, 46);
+                ctx.fillStyle = '#FFFFFF';
+                const wfShift = (frameCount * 2) % 12;
+                for (let wy = 96 + wfShift; wy < 142; wy += 12) {
+                    ctx.fillRect(mx + 142, wy, 8, 4);
+                }
+            }
+
+            // Layer 3: Shimmering Lake Water (Raster-Scrolled)
+            ctx.fillStyle = '#1860D0';
+            ctx.fillRect(0, 142, VIEW_W, 82);
+            for (let wy = 144; wy < 224; wy += 6) {
+                const shimmerX = (-(cameraX * (0.2 + (wy - 144) * 0.004)) + frameCount * 0.5) % 48;
+                ctx.fillStyle = wy % 12 === 0 ? '#48A0FF' : '#2878E8';
+                for (let sx = shimmerX - 48; sx < VIEW_W; sx += 48) {
+                    ctx.fillRect(sx, wy, 24, 2);
+                }
+            }
+        }
+
+        function drawTerrainAndProps() {
+            // Palm Trees
+            for (const px of palmTrees) {
+                const sx = Math.floor(px - cameraX);
+                if (sx < -40 || sx > VIEW_W + 40) continue;
+                const ty = getTerrainY(px);
+                if (ty > 215) continue;
+
+                // Segmented curved trunk
+                for (let seg = 0; seg < 6; seg++) {
+                    const tx = sx - Math.sin(seg * 0.4) * 4;
+                    const yPos = ty - 10 - seg * 9;
+                    ctx.fillStyle = seg % 2 === 0 ? '#B86020' : '#884010';
+                    ctx.fillRect(tx - 4, yPos, 8, 9);
+                    ctx.fillStyle = '#D88038';
+                    ctx.fillRect(tx - 3, yPos, 2, 9);
+                }
+                // Swaying Fronds
+                const sway = Math.sin(frameCount * 0.04 + px) * 2;
+                const topX = sx - 2;
+                const topY = ty - 64;
+                const fronds = [[-22, -4], [-18, -12], [22, -4], [18, -12], [0, -16]];
+                for (const [dx, dy] of fronds) {
+                    ctx.strokeStyle = '#188818';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(topX, topY);
+                    ctx.quadraticCurveTo(topX + dx * 0.6, topY + dy - 6 + sway, topX + dx, topY + dy + 8 + sway);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#40D838';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+
+            // Loop-de-Loop Archway
+            const lcx = Math.floor(loopDef.cx - cameraX);
+            if (lcx > -100 && lcx < VIEW_W + 100) {
+                ctx.save();
+                ctx.strokeStyle = '#984010';
+                ctx.lineWidth = 18;
+                ctx.beginPath();
+                ctx.arc(lcx, loopDef.cy, loopDef.r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#D07020';
+                ctx.lineWidth = 12;
+                ctx.setLineDash([10, 10]);
+                ctx.beginPath();
+                ctx.arc(lcx, loopDef.cy, loopDef.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.strokeStyle = '#38C828';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(lcx, loopDef.cy, loopDef.r - 8, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Checkered Emerald Hill Dirt Terrain
+            ctx.save();
+            ctx.translate(-Math.floor(cameraX), 0);
+            ctx.fillStyle = SPRITES.dirtPattern;
+            ctx.beginPath();
+            const startX = Math.max(0, Math.floor(cameraX) - 8);
+            const endX = Math.min(LEVEL_LENGTH, Math.floor(cameraX) + VIEW_W + 16);
+            ctx.moveTo(startX, VIEW_H);
+            for (let x = startX; x <= endX; x += 6) {
+                ctx.lineTo(x, getTerrainY(x));
+            }
+            ctx.lineTo(endX, VIEW_H);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lush Overhanging Grass Top Layer
+            for (let x = startX; x < endX; x += 6) {
+                const y1 = getTerrainY(x);
+                if (y1 > 215) continue;
+                ctx.fillStyle = '#187818';
+                ctx.fillRect(x, y1, 7, 10);
+                ctx.fillStyle = '#30B828';
+                ctx.fillRect(x, y1 - 1, 7, 6);
+                ctx.fillStyle = '#68F048';
+                ctx.fillRect(x, y1 - 2, 7, 3);
+            }
+            ctx.restore();
+
+            // Animated Emerald Hill Sunflowers
+            for (const fl of flowers) {
+                const sx = Math.floor(fl.x - cameraX);
+                if (sx < -16 || sx > VIEW_W + 16) continue;
+                ctx.fillStyle = '#188818';
+                ctx.fillRect(sx - 1, fl.y - 14, 2, 14);
+                const pulse = Math.floor((frameCount * 0.1 + fl.phase) % 2);
+                ctx.fillStyle = pulse === 0 ? '#F8E000' : '#FF8800';
+                ctx.fillRect(sx - 4, fl.y - 19, 8, 8);
+                ctx.fillStyle = '#984010';
+                ctx.fillRect(sx - 2, fl.y - 17, 4, 4);
+            }
+
+            // Bridges & Floating Ledges
+            for (const p of platforms) {
+                const sx = Math.floor(p.x - cameraX);
+                if (sx + p.w < -16 || sx > VIEW_W + 16) continue;
+                if (p.type === 'bridge') {
+                    const logs = Math.floor(p.w / 14);
+                    for (let i = 0; i < logs; i++) {
+                        const lx = sx + i * 14;
+                        const sag = (sonic.x >= p.x && sonic.x <= p.x + p.w && sonic.grounded)
+                            ? Math.sin(((i + 0.5) / logs) * Math.PI) * 4
+                            : 0;
+                        ctx.fillStyle = '#783810';
+                        ctx.fillRect(lx, p.y + sag, 12, 8);
+                        ctx.fillStyle = '#C87830';
+                        ctx.fillRect(lx + 1, p.y + 1 + sag, 10, 4);
+                    }
+                } else {
+                    ctx.fillStyle = '#984010';
+                    ctx.fillRect(sx, p.y, p.w, 16);
+                    ctx.fillStyle = '#D07020';
+                    for (let tx = 0; tx < p.w; tx += 16) {
+                        ctx.fillRect(sx + tx, p.y + 4, 8, 10);
+                    }
+                    ctx.fillStyle = '#30B828';
+                    ctx.fillRect(sx - 2, p.y - 2, p.w + 4, 6);
+                    ctx.fillStyle = '#68F048';
+                    ctx.fillRect(sx - 2, p.y - 3, p.w + 4, 2);
+                }
+            }
+        }
+
+        function drawEntities() {
+            // Rings (4-frame hollow spinning gold rings!)
+            const ringFrame = Math.floor(frameCount / 5) % 4;
+            for (const r of levelRings) {
+                if (r.collected) continue;
+                const sx = Math.floor(r.x - cameraX);
+                if (sx < -16 || sx > VIEW_W + 16) continue;
+                ctx.drawImage(SPRITES.ring[ringFrame], sx - 8, Math.floor(r.y) - 8);
+            }
+            for (const sr of scatteredRings) {
+                if (sr.life < 60 && frameCount % 4 < 2) continue;
+                const sx = Math.floor(sr.x - cameraX);
+                ctx.drawImage(SPRITES.ring[ringFrame], sx - 8, Math.floor(sr.y) - 8);
+            }
+
+            // Springs
+            for (const sp of springs) {
+                const sx = Math.floor(sp.x - cameraX);
+                if (sx < -20 || sx > VIEW_W + 20) continue;
+                const ext = sp.bounceTimer > 0 ? 6 : 0;
+                ctx.fillStyle = '#A0B0C0';
+                ctx.fillRect(sx - 8, sp.y - 6 - ext, 16, 6 + ext);
+                ctx.fillStyle = sp.color;
+                ctx.fillRect(sx - 11, sp.y - 11 - ext, 22, 6);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(sx - 9, sp.y - 10 - ext, 18, 2);
+            }
+
+            // Monitors
+            for (const m of monitors) {
+                const sx = Math.floor(m.x - cameraX);
+                if (sx < -24 || sx > VIEW_W + 24) continue;
+                if (m.broken) {
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(sx - 9, m.y - 6, 18, 6);
+                } else {
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(sx - 11, m.y - 22, 22, 22);
+                    ctx.fillStyle = '#94A3B8';
+                    ctx.fillRect(sx - 10, m.y - 21, 20, 2);
+                    ctx.fillStyle = '#0F172A';
+                    ctx.fillRect(sx - 8, m.y - 18, 16, 13);
+                    ctx.fillStyle = m.kind === 'rings' ? '#FCE020' : '#4088FF';
+                    ctx.fillRect(sx - 4, m.y - 15, 8, 7);
+                }
+            }
+
+            // Checkpoints
+            for (const cp of checkpoints) {
+                const sx = Math.floor(cp.x - cameraX);
+                if (sx < -16 || sx > VIEW_W + 16) continue;
+                ctx.fillStyle = '#94A3B8';
+                ctx.fillRect(sx - 2, cp.y - 32, 4, 32);
+                ctx.fillStyle = cp.active ? (frameCount % 10 < 5 ? '#E82020' : '#F8E000') : '#2040E0';
+                ctx.beginPath();
+                ctx.arc(sx, cp.y - 34, 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Goal Signpost
+            const gsx = Math.floor(signpost.x - cameraX);
+            if (gsx > -30 && gsx < VIEW_W + 30) {
+                ctx.fillStyle = '#94A3B8';
+                ctx.fillRect(gsx - 2, signpost.y - 40, 4, 40);
+                const spinW = signpost.spinTimer > 0 ? Math.max(2, Math.abs(Math.cos(signpost.spinTimer * 0.45)) * 28) : 28;
+                ctx.fillStyle = '#F8E000';
+                ctx.fillRect(gsx - spinW / 2, signpost.y - 62, spinW, 24);
+                ctx.fillStyle = signpost.triggered ? '#1858E0' : '#E82020';
+                ctx.fillRect(gsx - spinW / 2 + 2, signpost.y - 60, Math.max(0, spinW - 4), 20);
+            }
+
+            // Badniks
+            for (const b of badniks) {
+                if (!b.alive) continue;
+                const sx = Math.floor(b.x - cameraX);
+                if (sx < -30 || sx > VIEW_W + 30) continue;
+                ctx.save();
+                ctx.translate(sx, Math.floor(b.y));
+                if (b.vx > 0) ctx.scale(-1, 1);
+                if (b.type === 'motobug') {
+                    ctx.drawImage(SPRITES.motobug, -12, -8);
+                } else if (b.type === 'buzzer') {
+                    ctx.drawImage(SPRITES.buzzer[Math.floor(frameCount / 3) % 2], -12, -6);
+                } else if (b.type === 'masher') {
+                    ctx.drawImage(SPRITES.masher, -9, -8);
+                }
+                ctx.restore();
+            }
+
+            // Particles
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.floor(p.x - cameraX), Math.floor(p.y), p.size, p.size);
+            }
+        }
+
+        // =========================================================================
+        // 10. 16-BIT PIXEL-ART SONIC RENDERER
+        // =========================================================================
+        function drawSonic() {
+            if (sonic.invulnTimer > 0 && Math.floor(frameCount / 3) % 2 === 0 && !sonic.dead) return;
+
+            const sx = Math.floor(sonic.x - cameraX);
+            const sy = Math.floor(sonic.y);
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(sonic.angle);
+            ctx.scale(sonic.facing, 1);
+
+            const speed = Math.abs(sonic.vx);
+            const isBall = sonic.rolling || sonic.spindash || (!sonic.grounded && !sonic.hurtTimer && !sonic.dead);
+
+            if (sonic.hurtTimer > 0 || sonic.dead) {
+                ctx.drawImage(SPRITES.sonicHurt, -17, -21);
+            } else if (isBall) {
+                const ballSpr = SPRITES.sonicBall[Math.floor(frameCount / 2) % SPRITES.sonicBall.length];
+                ctx.drawImage(ballSpr, -11, -6);
+                if (sonic.spindash) {
+                    ctx.fillStyle = frameCount % 4 < 2 ? '#FFFFFF' : '#4088FF';
+                    ctx.fillRect(-20, 4, 9, 2);
+                    ctx.fillRect(-18, 8, 7, 2);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(-23 - (frameCount % 3) * 2, 6, 6, 6);
+                }
+            } else {
+                let spr = SPRITES.sonicIdle1;
+                if (sonic.crouching) {
+                    spr = SPRITES.sonicCrouch;
+                } else if (sonic.skidding) {
+                    spr = SPRITES.sonicSkid;
+                } else if (speed > 4.6 && sonic.grounded) {
+                    spr = SPRITES.sonicSprint[Math.floor(sonic.animFrame) % SPRITES.sonicSprint.length];
+                } else if (speed > 0.25 && sonic.grounded) {
+                    spr = SPRITES.sonicRun[Math.floor(sonic.animFrame) % SPRITES.sonicRun.length];
+                } else if (sonic.idleTimer > 180 && frameCount % 20 < 10) {
+                    spr = SPRITES.sonicIdle2;
+                }
+                ctx.drawImage(spr, -17, -21);
+            }
+
+            if (sonic.shield) {
+                ctx.strokeStyle = frameCount % 6 < 3 ? 'rgba(64, 136, 255, 0.9)' : 'rgba(186, 230, 253, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 11. AUTHENTIC SONIC 2 HUD & TITLE CARD
+        // =========================================================================
+        function drawHUD() {
+            ctx.font = '8px "Press Start 2P", monospace';
+            ctx.textBaseline = 'top';
+
+            const drawShadowText = (text, x, y, color) => {
+                ctx.fillStyle = '#000000';
+                ctx.fillText(text, x + 1, y + 1);
+                ctx.fillStyle = color;
+                ctx.fillText(text, x, y);
+            };
+
+            const totalSec = Math.floor(levelTimerFrames / 60);
+            const mins = Math.floor(totalSec / 60);
+            const secs = String(totalSec % 60).padStart(2, '0');
+
+            drawShadowText('SCORE', 12, 10, '#F8E000');
+            drawShadowText(String(score).padStart(6, '0'), 64, 10, '#FFFFFF');
+
+            drawShadowText('TIME', 12, 22, '#F8E000');
+            drawShadowText(`${mins}:${secs}`, 64, 22, '#FFFFFF');
+
+            const ringColor = (rings === 0 && frameCount % 20 < 10) ? '#E01818' : '#F8E000';
+            drawShadowText('RINGS', 12, 34, ringColor);
+            drawShadowText(String(rings), 64, 34, '#FFFFFF');
+
+            // Bottom-Left Sonic Life Badge
+            ctx.drawImage(SPRITES.sonicIdle1, 0, 0, 34, 18, 8, VIEW_H - 22, 20, 11);
+            drawShadowText('SONIC', 30, VIEW_H - 22, '#F8E000');
+            drawShadowText(`x ${lives}`, 30, VIEW_H - 12, '#FFFFFF');
+
+            // Sonic 2 Zone Title Card Slide-In
+            if (titleCardTimer > 0) {
+                const alpha = Math.min(1, titleCardTimer / 25);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = '#1858E0';
+                ctx.fillRect(0, 64, VIEW_W, 56);
+                ctx.fillStyle = '#F8E000';
+                ctx.fillRect(0, 114, VIEW_W, 6);
+                ctx.font = '14px "Press Start 2P", monospace';
+                drawShadowText('EMERALD HILL', 105, 76, '#FFFFFF');
+                ctx.font = '10px "Press Start 2P", monospace';
+                drawShadowText('ZONE  ACT 1', 142, 98, '#F8E000');
+                ctx.restore();
+            }
+        }
+
+        // =========================================================================
+        // 12. MAIN ANIMATION LOOP
+        // =========================================================================
+        function gameLoop() {
+            updateGame();
+            drawBackground();
+            drawTerrainAndProps();
+            drawEntities();
+            drawSonic();
+            drawHUD();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('load', () => {
+            initSprites();
+            buildLevelEntities();
+            requestAnimationFrame(gameLoop);
+        });
+    })();
+    </script>
+</body>
+</html>
