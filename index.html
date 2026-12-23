@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sonic the Hedgehog 2 - Emerald Hill Zone</title>
+    <title>Sonic 2D Adventure</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
@@ -270,7 +270,7 @@
 <body>
     <div class="arcade-wrapper">
         <div class="top-bar">
-            <div class="brand-title">SONIC THE HEDGEHOG 2 // EMERALD HILL ZONE</div>
+            <div class="brand-title">SONIC 2D ADVENTURE // EMERALD HILL ZONE</div>
             <div class="audio-controls">
                 <button id="btnMusic" class="retro-btn" type="button">MUSIC: ON</button>
                 <button id="btnSfx" class="retro-btn" type="button">SFX: ON</button>
@@ -283,9 +283,9 @@
             <div class="scanlines"></div>
 
             <div id="startOverlay" class="overlay-modal">
-                <div class="overlay-title">SONIC THE HEDGEHOG 2<br><span style="color:#4888ff;font-size:0.65em;">EMERALD HILL ZONE - ACT 1</span></div>
+                <div class="overlay-title">SONIC 2D ADVENTURE<br><span style="color:#4888ff;font-size:0.65em;">EMERALD HILL ZONE - ACT 1</span></div>
                 <div class="overlay-sub">
-                    16-Bit Genesis Pixel Art • Fixed Loop-de-Loop • 28-Bar FM Synth OST<br>
+                    16-Bit Genesis Pixel Art • Loop-de-Loop • 28-Bar FM Synth OST<br>
                     Hold DOWN + tap JUMP to rev up your Spin Dash! (Or press ENTER)
                 </div>
                 <button id="btnStartGame" class="play-big-btn" type="button">PRESS START</button>
@@ -361,21 +361,49 @@
             return off;
         }
 
-        // Authentic Sega Genesis Sonic 2 Palette
+        function bakeRLE(w, h, rle, palette, scale = 1) {
+            const off = document.createElement('canvas');
+            off.width = w * scale;
+            off.height = h * scale;
+            const octx = off.getContext('2d');
+            octx.imageSmoothingEnabled = false;
+            const tokens = rle.split(',');
+            let idx = 0;
+            for (let t = 0; t < tokens.length; t++) {
+                const tok = tokens[t];
+                const colon = tok.indexOf(':');
+                const ch = colon === -1 ? tok : tok.slice(0, colon);
+                const cnt = colon === -1 ? 1 : parseInt(tok.slice(colon + 1), 10);
+                const color = palette[ch];
+                if (color) {
+                    octx.fillStyle = color;
+                    for (let k = 0; k < cnt; k++) {
+                        const p = idx + k;
+                        octx.fillRect((p % w) * scale, Math.floor(p / w) * scale, scale, scale);
+                    }
+                }
+                idx += cnt;
+            }
+            return off;
+        }
+
+        // Authentic 16-Bit Sega Genesis Sonic Palette (4-tone cobalt, peach arms/muzzle, crimson sneakers)
         const SONIC_PAL = {
-            'B': '#1858E0', // Royal cobalt blue
-            'H': '#4088FF', // Bright highlight blue
-            'D': '#0C2C88', // Deep navy shadow
-            'O': '#081028', // Crisp dark pixel outline
-            'P': '#F8B888', // Peach skin (muzzle, belly, inner ear)
-            'S': '#D88858', // Peach shadow
-            'W': '#FFFFFF', // White (eyes, gloves, shoe strap)
-            'G': '#B8C4D8', // Glove/eye shadow
-            'K': '#080814', // Black (pupils, nose)
-            'R': '#E82020', // Iconic red sneaker
-            'M': '#981010', // Dark red sneaker shadow
-            'Y': '#F8D020', // Gold shoe buckle
-            'L': '#9098A8'  // Sneaker gray sole
+            '1': '#78C0FF', // Specular sky-blue highlight
+            '2': '#2868F8', // Vibrant Genesis cobalt blue
+            '3': '#1440C0', // Core royal blue
+            '4': '#081C68', // Deep indigo shadow & blue outline
+            'K': '#080814', // Crisp black (pupils, nose)
+            'P': '#FFD4A4', // Bright peach (muzzle, belly, inner ear, arms)
+            'p': '#F09C64', // Mid peach
+            's': '#A85020', // Warm dark tan contour / shadow
+            'W': '#FFFFFF', // Pure white (mono-eye, gloves, socks, shoe strap)
+            'g': '#C0CCE4', // Cool light gray shading
+            'G': '#687490', // Sneaker sole / dark gray accent
+            'r': '#FF4444', // Bright red sneaker highlight
+            'R': '#E01418', // Vibrant Sonic red sneaker
+            'M': '#780810', // Deep crimson sneaker shadow / outline
+            'Y': '#FCE020'  // Gold sneaker buckle
         };
 
         // Ring Palette (True hollow gold Sonic 2 ring!)
@@ -551,408 +579,55 @@
                 "...OOOO....OOOO..."
             ], BADNIK_PAL);
 
-            // --- 3. AUTHENTIC 34x38 SEGA GENESIS SONIC 2 SPRITES ---
-            const HEAD_STD = [
-                ".............OO.....OO............",
-                "............OHO....OHOO...........",
-                "..........OOHOO...OHPPO...........",
-                "........OOHHHHHOOOOHPPO...........",
-                "......OOHHBBBBHHHHBBBBO...........",
-                "....OOHHBBBBBBBBBBBBBBBO..........",
-                "..OOHHBBBBBBBBBBBBBBBWWKO.........",
-                ".OOHBBBBBBBBBBBBBBBBWWWKWO........",
-                "..OOODDBBBBBBBBBBBBBWWKWWKO.......",
-                "....OOHHBBBBBBBBBBBBWWKWWKO.......",
-                "..OOHHBBBBBBBBBBBBBBWWKWWKO.......",
-                ".OOHBBBBBBBBBBBBBBBBWWWWWWKO......",
-                "..OOODDBBBBBBBBBBBBPPPPPPPPKKO....",
-                ".....OOHHBBBBBBBBBPPPPPPPPPPKKO...",
-                "...OOHBBBBBBBBBBBBPPSSSSPPPPPO....",
-                "....OOODDBBBBBBBBBBPPPPPPPPPO.....",
-                ".......OOODDBBBBBBBBOOOOOOOO......",
-                "..........OOBBBBBBBBO............."
-            ];
-
-            const HEAD_SPRINT = [
-                "..............OO.....OO...........",
-                ".............OHO....OHOO..........",
-                "...........OOHOO...OHPPO..........",
-                "........OOOHHHHHOOOOHPPO..........",
-                ".....OOOHHBBBBHHHHBBBBO...........",
-                "..OOOHHBBBBBBBBBBBBBBBBO..........",
-                ".OOHBBBBBBBBBBBBBBBBBBWWKO........",
-                "..OOODDBBBBBBBBBBBBBBWWWKWO.......",
-                "...OOHHBBBBBBBBBBBBBBWWKWWKO......",
-                ".OOHHBBBBBBBBBBBBBBBBWWKWWKO......",
-                "..OOODDBBBBBBBBBBBBBBWWWWWWKO.....",
-                "....OOHHBBBBBBBBBBBBPPPPPPPPKKO...",
-                "..OOHBBBBBBBBBBBBBBPPPPPPPPPPKKO..",
-                "...OOODDBBBBBBBBBBBPPSSSSPPPPPO...",
-                "......OOODDBBBBBBBBBPPPPPPPPPO....",
-                ".........OOBBBBBBBBBOOOOOOOO......"
-            ];
-
-            SPRITES.sonicIdle1 = bakeSprite([
-                ...HEAD_STD,
-                "........OOHHBBBBBBPPPO............",
-                "......OOHBBBBBBBBPPPPPO...........",
-                ".......OODDBBBBBBPPPPPO...........",
-                ".........OOBBBBBBPPSSPO...........",
-                "........OOBBBBBBOPPSSPO...........",
-                "........OOWWBBBBOOOOOO............",
-                ".......OOWWWGBBBOOBBOO............",
-                ".......OOWWWGBBBOOBBOO............",
-                "........OOOO.OOBBOOBBO............",
-                ".............OOBBOOBBO............",
-                ".............OOBBOOBBO............",
-                ".............OOWWOOWWO............",
-                "............OORRRRORRRO...........",
-                "...........OORWWRRORWWRRO.........",
-                "..........OORWWYRRORWWYRRO........",
-                "..........OOMRRRRROMRRRRRRO.......",
-                "..........OOLLLLLLOOLLLLLLO.......",
-                "...........OOOOOOOOOOOOOOO........",
-                "..................................",
-                ".................................."
-            ], SONIC_PAL);
-
-            SPRITES.sonicIdle2 = bakeSprite([
-                ...HEAD_STD,
-                "........OOHHBBBBBBPPPO............",
-                "......OOHBBBBBBBBPPPPPO...........",
-                ".......OODDBBBBBBPPPPPO...........",
-                ".........OOBBBBBBPPSSPO...........",
-                "........OOBBBBBBOPPSSPO...........",
-                "........OOWWBBBBOOOOOO............",
-                ".......OOWWWGBBBOOBBOO............",
-                ".......OOWWWGBBBOOBBOO............",
-                "........OOOO.OOBBO.OBBO...........",
-                ".............OOBBO..OBBO..........",
-                ".............OOBBO..OOWWO.........",
-                ".............OOWWO.OORRRO.........",
-                "............OORRRO.OORWWRRO.......",
-                "...........OORWWRRO.OORWWYRRO.....",
-                "..........OORWWYRRO.OOMRRRRRO.....",
-                "..........OOMRRRRRO..OOLLLLLO.....",
-                "..........OOLLLLLLO...OOOOOO......",
-                "...........OOOOOOO................",
-                "..................................",
-                ".................................."
-            ], SONIC_PAL);
-
-            SPRITES.sonicRun = [
-                bakeSprite([
-                    ...HEAD_STD,
-                    "........OOHHBBBBBBPPPO............",
-                    "......OOHBBBBBBBBPPPPPO...........",
-                    ".......OODDBBBBBBPPPPPOOWWOO......",
-                    ".........OOBBBBBBPPSSPOOWWGGO.....",
-                    ".........OOBBBBBBPPSSPOOOOOO......",
-                    "........OOBBBBBBOOOOOO............",
-                    ".......OOBBBBO..OOBBBO............",
-                    "......OOBBBO.....OOBBBO...........",
-                    ".....OOBBBO.......OOBBBO..........",
-                    ".....OOWWOO.......OOWWOO..........",
-                    "....OORRRRO.......OORRRRO.........",
-                    "...OORWWRRO.......OORWWRRO........",
-                    "...OORWWYRRO......OORWWYRRO.......",
-                    "...OOMRRRRRO......OOMRRRRRO.......",
-                    "...OOLLLLLLO......OOLLLLLLO.......",
-                    "....OOOOOOO........OOOOOOO........",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ...HEAD_STD,
-                    "........OOHHBBBBBBPPPO............",
-                    "......OOHBBBBBBBBPPPPPO...........",
-                    ".......OODDBBBBBBPPPPPO...........",
-                    ".........OOBBBBBBPPSSPO...........",
-                    ".........OOBBBBWWPPSSPO...........",
-                    ".........OOBBBWWWGGOOO............",
-                    "..........OOBBWWWGGO..............",
-                    "...........OOBBOOBBO..............",
-                    "............OOBBOOBBO.............",
-                    "............OOBBOOBBO.............",
-                    "............OOWWOOWWO.............",
-                    "...........OORRRRORRRO............",
-                    "..........OORWWRRORWWRRO..........",
-                    "..........OORWWYRRORWWYRRO........",
-                    "..........OOMRRRRROMRRRRRO........",
-                    "..........OOLLLLLLOOLLLLLO........",
-                    "...........OOOOOOOOOOOOOO.........",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ...HEAD_STD,
-                    "........OOHHBBBBBBPPPO............",
-                    "......OOHBBBBBBBBPPPPPO...........",
-                    ".....OOWWOOBBBBBBPPPPPO...........",
-                    "....OOWWGGOBBBBBBPPSSPO...........",
-                    ".....OOOOOOBBBBBBPPSSPO...........",
-                    "..........OOBBBBOOOOOO............",
-                    ".........OOBBBBO..OOBBBO..........",
-                    "........OOBBBO.....OOBBBO.........",
-                    ".......OOBBBO.......OOBBBO........",
-                    ".......OOWWOO.......OOWWOO........",
-                    "......OORRRRO.......OORRRRO.......",
-                    ".....OORWWRRO.......OORWWRRO......",
-                    ".....OORWWYRRO......OORWWYRRO.....",
-                    ".....OOMRRRRRO......OOMRRRRRO.....",
-                    ".....OOLLLLLLO......OOLLLLLLO.....",
-                    "......OOOOOOO........OOOOOOO......",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ...HEAD_STD,
-                    "........OOHHBBBBBBPPPO............",
-                    "......OOHBBBBBBBBPPPPPO...........",
-                    ".......OODDBBBBBBPPPPPO...........",
-                    ".........OOBBBBBBPPSSPO...........",
-                    ".........OOBBBBWWPPSSPO...........",
-                    ".........OOBBBWWWGGOOO............",
-                    "..........OOBBWWWGGO..............",
-                    "...........OOBBOOBBO..............",
-                    "............OOBBOOBBO.............",
-                    "............OOBBOOBBO.............",
-                    "............OOWWOOWWO.............",
-                    "...........OORRRRORRRO............",
-                    "..........OORWWRRORWWRRO..........",
-                    "..........OORWWYRRORWWYRRO........",
-                    "..........OOMRRRRROMRRRRRO........",
-                    "..........OOLLLLLLOOLLLLLO........",
-                    "...........OOOOOOOOOOOOOO.........",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL)
-            ];
-
-            SPRITES.sonicSprint = [
-                bakeSprite([
-                    ...HEAD_SPRINT,
-                    ".......OOHHBBBBBBBPPPO............",
-                    ".....OOHBBBBBBBBBPPPPPO...........",
-                    "......OODDBBBBBBBPPSSPO...........",
-                    "........OOBBBBBBBPPSSPO...........",
-                    ".........OOBBBBBBOOOOO............",
-                    ".........OOBBBBBBO................",
-                    ".......OORRRRRRRRRRRO.............",
-                    "......OORWWRRRRRRWWRRO............",
-                    ".....OORWRRMMWWMMRRRWRRO..........",
-                    ".....OORRRMMRRRRMMRRRRRO..........",
-                    "......OORRRRRWWWRRRRRRO...........",
-                    ".......OOMRRRRRRRRRRMO............",
-                    "........OOLLLLLLLLLLO.............",
-                    ".........OOOOOOOOOOO..............",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ...HEAD_SPRINT,
-                    ".......OOHHBBBBBBBPPPO............",
-                    ".....OOHBBBBBBBBBPPPPPO...........",
-                    "......OODDBBBBBBBPPSSPO...........",
-                    "........OOBBBBBBBPPSSPO...........",
-                    ".........OOBBBBBBOOOOO............",
-                    ".........OOBBBBBBO................",
-                    "......OORRRRRRRRRRRRRO............",
-                    ".....OORRRWWRRRRWWRRRRO...........",
-                    ".....OORRMMRRRRRRMMRRRO...........",
-                    "......OORRWWRRRRWWRRRO............",
-                    ".......OORRRRRRRRRRRO.............",
-                    "........OOMRRRRRRRMO..............",
-                    ".........OOLLLLLLLO...............",
-                    "..........OOOOOOOO................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    "..................................",
-                    ".................................."
-                ], SONIC_PAL)
-            ];
-
-            SPRITES.sonicCrouch = bakeSprite([
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                ...HEAD_STD,
-                "........OOHHBBBBBBPPPO............",
-                ".......OODDBBBBBBPPPPPO...........",
-                "........OOWWBBBBBPPSSPO...........",
-                "........OOWWGBBBBOOOOO............",
-                ".........OOOOOOBBOOBBO............",
-                "............OORRRRORRRO...........",
-                "...........OORWWRRORWWRRO.........",
-                "..........OORWWYRRORWWYRRO........",
-                "..........OOMRRRRROMRRRRRO........",
-                "..........OOLLLLLLOOLLLLLO........",
-                "...........OOOOOOOOOOOOOO.........",
-                "..................................",
-                "..................................",
-                ".................................."
-            ], SONIC_PAL);
-
-            SPRITES.sonicSkid = bakeSprite([
-                "...........OO.....OO..............",
-                "..........OHO....OHOO.............",
-                "........OOHOO...OHPPO.............",
-                "......OOHHHHHOOOOHPPO.............",
-                "....OOHHBBBBHHHHBBBBO.............",
-                "..OOHHBBBBBBBBBBBBBBBO............",
-                ".OOHBBBBBBBBBBBBBBBWWKO...........",
-                "..OOODDBBBBBBBBBBBWWWKWO..........",
-                "...OOHHBBBBBBBBBBBWWKWWKO.........",
-                ".OOHHBBBBBBBBBBBBBWWKWWKO.........",
-                "..OOODDBBBBBBBBBBBWWWWWWKO........",
-                "....OOHHBBBBBBBBBPPPPPPPPKKO......",
-                "..OOHBBBBBBBBBBBPPPPPPPPPPKKO.....",
-                "...OOODDBBBBBBBBPPSSSSPPPPPO......",
-                "......OOODDBBBBBBPPPPPPPPPO.......",
-                "........OOBBBBBBBBOOOOOOOO........",
-                ".......OOHHBBBBBBPPPO.............",
-                ".....OOHBBBBBBBBPPPPPOOWWOO.......",
-                "......OODDBBBBBBPPSSPOOWWGGO......",
-                "........OOBBBBBBPPSSPOOOOOO.......",
-                ".........OOBBBBBOOOOOO............",
-                "..........OOBBBO..OOBBO...........",
-                "...........OOBBO...OOBBO..........",
-                "...........OOWWO...OOWWO..........",
-                "..........OORRRO...OORRRO.........",
-                ".........OORWWRRO..OORWWRRO.......",
-                ".........OORWWYRRO.OORWWYRRO......",
-                ".........OOMRRRRRO.OOMRRRRRO......",
-                ".........OOLLLLLLO.OOLLLLLLO......",
-                "..........OOOOOOO...OOOOOOO.......",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                ".................................."
-            ], SONIC_PAL);
-
-            SPRITES.sonicHurt = bakeSprite([
-                "..................................",
-                "..................................",
-                "...........OO.....OO..............",
-                "..........OHO....OHOO.............",
-                "........OOHOO...OHPPO.............",
-                "......OOHHHHHOOOOHPPO.............",
-                "....OOHHBBBBHHHHBBBBO.............",
-                "..OOHHBBBBBBBBBBBBBBBO............",
-                ".OOHBBBBBBBBBBBBBBBWWKO...........",
-                "..OOODDBBBBBBBBBBBWWWKWO..........",
-                "...OOHHBBBBBBBBBBBWWKWWKO.........",
-                ".OOHHBBBBBBBBBBBBBWWWWWWKO........",
-                "..OOODDBBBBBBBBBBPPPPPPPPKKO......",
-                "....OOHHBBBBBBBBPPPPPPPPPPKKO.....",
-                ".....OODDBBBBBBBPPSSSSPPPPPO......",
-                ".......OOBBBBBBBBPPPPPPPPPO.......",
-                "....OOWWOOBBBBBBBBOOOOOOOO........",
-                "...OOWWGGOBBBBBBPPPO..OOWWOO......",
-                "....OOOOOOBBBBBPPPPPOOWWGGO.......",
-                "........OOBBBBBPPSSPOOOOOO........",
-                ".........OOBBBBPPSSPO.............",
-                "........OOBBBBBOOOOO..............",
-                ".......OOBBBO...OOBBBO............",
-                "......OOWWOO.....OOWWOO...........",
-                ".....OORRRRO.....OORRRRO..........",
-                "....OORWWRRO.....OORWWRRO.........",
-                "....OORWWYRRO....OORWWYRRO........",
-                "....OOMRRRRRO....OOMRRRRRO........",
-                "....OOLLLLLLO....OOLLLLLLO........",
-                ".....OOOOOOO......OOOOOOO.........",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                "..................................",
-                ".................................."
-            ], SONIC_PAL);
-
-            SPRITES.sonicBall = [
-                bakeSprite([
-                    ".......OOOOOOOO.......",
-                    ".....OOHHHHHHHHOO.....",
-                    "...OOHHBBBBBBBBHHOO...",
-                    "..OOHBBBBBBBBBBBBHOO..",
-                    ".OOHBBHHHBBBBBBBBBHOO.",
-                    ".OOBBHHWWWBBBBBBBBBBO.",
-                    "OOHBBHHBBBBBBBBBBBBHOO",
-                    "OOBBBBBBBBBBBBBBBBBBBO",
-                    "OOBBBBBBBBBBBBBHHBBBBO",
-                    "OOBBBBBBBBBBBBHHWBBBBO",
-                    "OOHBBBBBBBBBBBBHHBBHOO",
-                    ".OOBBBBBBBBBBBBBBBBBO.",
-                    ".OOHBBBBBBBBBBBBBBHOO.",
-                    "..OOHBBBBBBBBBBBBHOO..",
-                    "...OOHHBBBBBBBBHHOO...",
-                    ".....OOHHHHHHHHOO.....",
-                    ".......OOOOOOOO......."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ".......OOOOOOOO.......",
-                    ".....OODDBBBBBBOO.....",
-                    "...OOBBHHHHHHHHBBOO...",
-                    "..OOBBHHWWWWWWWHBBOO..",
-                    ".OOBBHHBBBBBBBBHHBBOO.",
-                    ".OOBBBBBBBBBBBBBBBBBO.",
-                    "OOBBBBBBBBBBBBBBBBBBBO",
-                    "OOHBBBBBBBBBBBBBBBBHOO",
-                    "OOHHBBBBBBBBBBBBBBHHOO",
-                    "OOHBBBBBBBBBBBBBBBBHOO",
-                    "OOBBBBBBBBBBBBBBBBBBBO",
-                    ".OOBBBBBBBBBBBBBBBBBO.",
-                    ".OOBBHHBBBBBBBBHHBBOO.",
-                    "..OOBBHHWWWWWWWHBBOO..",
-                    "...OOBBHHHHHHHHBBOO...",
-                    ".....OODDBBBBBBOO.....",
-                    ".......OOOOOOOO......."
-                ], SONIC_PAL),
-                bakeSprite([
-                    ".......OOOOOOOO.......",
-                    ".....OOHHHHHHHHOO.....",
-                    "...OOHHBBBBBBBBHHOO...",
-                    "..OOHBBBBBBBBBBHHBHOO.",
-                    ".OOHBBBBBBBBBBHHWBBHO.",
-                    ".OOBBBBBBBBBBBBHHBBBO.",
-                    "OOHBBBBBBBBBBBBBBBBHOO",
-                    "OOBBBBBBBBBBBBBBBBBBBO",
-                    "OOBBHHBBBBBBBBBBBBBBBO",
-                    "OOBBHHWBBBBBBBBBBBBBBO",
-                    "OOHBBHHBBBBBBBBBBBBHOO",
-                    ".OOBBBBBBBBBBBBBBBBBO.",
-                    ".OOHBBBBBBBBBBBBBBHOO.",
-                    "..OOHBBBBBBBBBBBBHOO..",
-                    "...OOHHBBBBBBBBHHOO...",
-                    ".....OOHHHHHHHHOO.....",
-                    ".......OOOOOOOO......."
-                ], SONIC_PAL)
-            ];
+            // --- 3. AUTHENTIC 16-BIT SEGA GENESIS SONIC SPRITES (32 FRAMES) ---
+            const SONIC_RLE = {
+                idle: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:29,s,P,s,2:3,s:2,4,p,s,.:28,s,P:2,s,2:2,p,P:2,p:3,s,.:26,s,P:2,s,2:2,s,P:4,p:3,s:2,.:23,s,P:2,s,2:3,p,P:4,s,p:4,s,.:21,4,s,P:2,s,3,2:2,s,p,P:2,p,s:3,p:2,s,.:22,4,W:2,4,s,3:2,s,p:4,4,W:2,4,p,s,.:21,4,W:4,4,3:3,s,p,s:2,W:4,4,.:22,4,W:2,g,W,4:6,2,4,W:2,g,W,4,.:22,4,g,W:2,g,4,3:2,4:2,2:2,4,g,W:2,g,4,.:23,4,g:2,4,3:3,4:2,2:3,4,g:2,4,.:27,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4:2,W:2,4,.:28,4,g,W:2,g,4,.,4,g,W:2,g,4,.:26,M:2,r,W:2,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                idleBlink: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:22,4:2,.:14,4,2:17,P:5,4,P,4,.:15,4,3:3,2:13,P:5,4,P,4,.:17,4:3,1:3,2:9,p:5,4,p,4,.:15,4:2,1:2,2:13,s:5,4,s,4,K,.:13,4,1,2:16,g,W:3,g,4,W,4,K:3,.:12,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:29,s,P,s,2:3,s:2,4,p,s,.:28,s,P:2,s,2:2,p,P:2,p:3,s,.:26,s,P:2,s,2:2,s,P:4,p:3,s:2,.:23,s,P:2,s,2:3,p,P:4,s,p:4,s,.:21,4,s,P:2,s,3,2:2,s,p,P:2,p,s:3,p:2,s,.:22,4,W:2,4,s,3:2,s,p:4,4,W:2,4,p,s,.:21,4,W:4,4,3:3,s,p,s:2,W:4,4,.:22,4,W:2,g,W,4:6,2,4,W:2,g,W,4,.:22,4,g,W:2,g,4,3:2,4:2,2:2,4,g,W:2,g,4,.:23,4,g:2,4,3:3,4:2,2:3,4,g:2,4,.:27,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4:2,W:2,4,.:28,4,g,W:2,g,4,.,4,g,W:2,g,4,.:26,M:2,r,W:2,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                wait1: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:22,4:2,.:14,4,2:24,4,.:15,4,3:3,2:13,4:8,.:17,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:9,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,s:4,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:28,s,P:2,s,2:3,s:2,4,p,s,.:27,s,P:3,s,2:2,p,P:2,p:3,s,.:25,s,P:3,s,2:2,s,P:4,p:3,s,.:23,s,P,4,W:2,4,2:2,p,P:4,s,W,4,p,s,.:22,s,4,W:4,4,2,s,p,P:2,p,s,W:2,4,s,.:23,4,W,g:2,W,4,3,s,p:4,g:2,W,4,.:25,4,g:2,4,3:3,s,p,s:2,g:2,4,.:27,s:2,4:6,2,4,.,s,.:30,4,3:2,4:2,2:2,4,.:31,4,3:3,4:2,2:3,4,.:30,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4:2,W:2,4,.:28,4,g,W:2,g,4,.,4,g,W:2,g,4,.:26,M:2,r,W:2,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                wait2: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:22,4:2,.:14,4,2:24,4,.:15,4,3:3,2:13,4:8,.:17,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:9,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,s:4,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:28,s,P:2,s,2:3,s:2,4,p,s,.:27,s,P:3,s,2:2,p,P:2,p:3,s,.:25,s,P:3,s,2:2,s,P:4,p:3,s,.:23,s,P,4,W:2,4,2:2,p,P:4,s,W,4,p,s,.:22,s,4,W:4,4,2,s,p,P:2,p,s,W:2,4,s,.:23,4,W,g:2,W,4,3,s,p:4,g:2,W,4,.:25,4,g:2,4,3:3,s,p,s:2,g:2,4,.:27,s:2,4:6,2,4,.,s,.:30,4,3:2,4:2,2:2,4,.:31,4,3:3,4:2,2:3,4,.:30,4,3:2,4,.:2,4,2:2,4,.:3,M:2,.:25,4,W:2,4,.:2,4,W:2,4,.:2,M,R,r,M,.:23,4,g,W:2,g,4:2,g,W:2,g,4,M,R:3,r,.:22,M:2,r,W:2,r:2,M,R,r,W:3,R:3,r,M,.:21,M,R:3,W:2,R,M,R:3,W:2,Y,R:3,M,G,.:21,M,R:3,W:2,Y,M,R:3,W:3,R:2,M,G,.:22,M:2,R:5,M:2,R:6,M,G,.:24,M,G:6,M,G:5,M,G,.:12"],
+                walk0: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,W,4,.:19,4:2,3:3,2:4,s:7,4:2,W:3,4,.:21,4:2,3:4,4:8,W,g:2,W,4,.:20,s:2,P:2,s,2:2,p,P:2,p:2,s:3,4,g:2,4,.:14,4,W:2,4,s:3,P:4,s,2,s,P:4,p:6,s,.:14,4,W:4,4,P:5,s,2:2,p,P:4,s,p:4,s,.:15,4,W,g:2,W,4,P:3,s:2,3,2:2,s,p,P:2,p,s:5,.:17,4,g:2,4,P,s:3,.,4,3:3,s,p:4,.:24,s:3,.,4:2,.,4:2,3:3,4:2,s:2,.:31,4,3,4:3,2:2,4,.:31,4,3:3,4:2,2:3,4,.:25,4,W:2,4:2,3:3,4,.:2,4,2:3,4,.:23,4,g,W:2,g,4,3:2,4,.:4,4,2:3,4,.:22,M:2,r,W,r,M,4:2,.:6,4:2,2:2,4,.:5,M:2,.:13,G,M,R:2,W:2,R,M,.:9,4:2,W:2,4,.:2,M,R,r,M,.:12,G,M,R:2,W:2,Y,M,.:9,4,g,W:2,g,4,M,R:3,r,.:13,G,M,R:2,W,R,r,M,.:8,M,R,r,W:3,R:3,r,M,.:13,G,M,R:4,r,M,.:7,M,R:3,W:2,Y,R:3,M,G,.:14,G,M,R:4,M,.:7,M,R:3,W:3,R:2,M,G,.:15,G,M,R:3,M,.:8,M:2,R:6,M,G,.:17,G:4,.:10,M,G:5,M,G,.:8"],
+                walk1: [40, 40, ".:103,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:27,s,P:2,s,2:2,p,P:2,p,s,.:28,s,P:3,s,2,s,P:4,p,s,.:26,s,P:3,s,2:2,p,P:4,s,4,W:2,4,.:21,4,W:2,4,P,s,3,2:2,s,p,P:2,p,s,W:4,4,.:19,4,W:4,4:2,3:3,s,p:4,4,W,g:2,W,4,.:19,4,W,g:2,W,4:3,3:3,4:2,s:2,.,4,g:2,4,.:21,4,g:2,4,.:2,4:4,2:2,4,.:4,s,.:21,4,g,W:2,g,4:2,3:2,4:2,2:2,4,.:26,M:2,r,W,r,M,3:2,4,.:2,4,2:2,4,.:24,G,M,R:2,W:2,R,M,4,.:3,4,2:2,4,.:24,G,M,R:2,W:2,Y,M,.:4,4:2,W:2,4,.:24,G,M,R:2,W,R,r,M,.:3,4,g,W:2,g,4,.:23,G,M,R:4,r,M,.:2,M:2,r,W:2,r:2,M,.:23,G,M,R:4,M,.,M,R:3,W:2,R:3,r,.:22,G,M,R:3,M,.:2,M,R:3,W:2,Y,R:3,r,.:22,G:4,.:3,M:2,R:9,M,.:29,M,G:9,.:11"],
+                walk2: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:28,s,P:2,s,2,p,P:2,p,.:31,s,P:2,s:2,P:4,.:30,4,s,P:2,s,p,P:4,s,.:25,4,3,2,.:2,s,P:2,s:2,p,P:2,p,s,.:26,4,3,2,.,s,4,W:2,4,p:4,s,.:27,4:2,.,4,W:4,4,p,s:2,.:31,4,W,g:2,W,4:2,W:2,4,.:31,4,g:2,4:2,g,W:2,g,4,.:31,4,2:2,4,r,W:2,r:2,M,.:30,4,2:2,4,R,W:2,R:3,r,.:29,4,2:2,4,R,W:2,Y,R:2,r,M,.:28,4,W:2,4,R:7,M,.:27,4,g,W:2,g,4,G:5,M,.:27,M:2,r,W:2,r:2,M,.:31,M,R:3,W:2,R:3,r,.:30,M,R:3,W:2,Y,R:3,r,.:29,M:2,R:9,M,.:29,M,G:9,.:15"],
+                walk3: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,W,4,.:19,4:2,3:3,2:4,s:7,4:2,W:3,4,.:21,4:2,3:4,4:8,W,g:2,W,4,.:20,s:2,4,2:4,p,s,P:3,s:3,4,g:2,4,.:14,4,W:2,4,s:3,p:2,4,2:3,s,P,s,P:8,s,.:14,4,W:4,4,p:3,4,3,2:3,p,P:2,s:3,P:4,s,.:15,4,W,g:2,W,4,3,2,p,s,4,3,2:2,s,p,P:2,p,s:5,.:17,4,g:2,4,p,4,3,2,.,4,3:3,s,p:4,.:24,s:3,.,4:2,.,4:3,3:2,s,p,s:2,.:31,4,2:2,4:5,.:31,4,2:3,4:2,3:3,4,.:25,4,W:2,4:2,2:3,4,.:2,4,3:3,4,.:23,4,g,W:2,g,4,2:2,4,.:4,4,3:3,4,.:22,M:2,r,W,r,M,4:2,.:6,4:2,3:2,4,.:5,M:2,.:13,G,M,R:2,W:2,R,M,.:9,4:2,W:2,4,.:2,M,R,r,M,.:12,G,M,R:2,W:2,Y,M,.:9,4,g,W:2,g,4,M,R:3,r,.:13,G,M,R:2,W,R,r,M,.:8,M,R,r,W:3,R:3,r,M,.:13,G,M,R:4,r,M,.:7,M,R:3,W:2,Y,R:3,M,G,.:14,G,M,R:4,M,.:7,M,R:3,W:3,R:2,M,G,.:15,G,M,R:3,M,.:8,M:2,R:6,M,G,.:17,G:4,.:10,M,G:5,M,G,.:8"],
+                walk4: [40, 40, ".:103,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:27,s,4,2:4,p,s,P:2,s,.:28,s,p,4,2:3,s,P,s,P:3,s,.:26,s,p,4,3,2:3,p,P:2,s,P:2,4,W:2,4,.:21,4,3,2,4,p,4,3,2:2,s,p,P:2,s,4,W:4,4,.:19,4,W,4,3,2,4:2,3:3,s,p:4,4,W,g:2,W,4,.:19,4,W,g,4:6,3:2,s,p,s:2,.,4,g:2,4,.:21,4,W:2,4,.:2,4,2,4:5,.:4,s,.:21,4,g,W:2,g,4:2,2:2,4:2,3:2,4,.:26,M:2,r,W,r,M,2:2,4,.:2,4,3:2,4,.:24,G,M,R:2,W:2,R,M,4,.:3,4,3:2,4,.:24,G,M,R:2,W:2,Y,M,.:4,4:2,W:2,4,.:24,G,M,R:2,W,R,r,M,.:3,4,g,W:2,g,4,.:23,G,M,R:4,r,M,.:2,M:2,r,W:2,r:2,M,.:23,G,M,R:4,M,.,M,R:3,W:2,R:3,r,.:22,G,M,R:3,M,.:2,M,R:3,W:2,Y,R:3,r,.:22,G:4,.:3,M:2,R:9,M,.:29,M,G:9,.:11"],
+                walk5: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4:3,3,2:10,P:3,W:2,P:5,K:2,.:14,4,1,2:11,P:5,p,P:6,p,.:13,4,2:12,P:3,s,P:5,p,P:2,p,4,.:14,4,3:3,2:8,p,P:2,p,s:3,P:2,p:3,4,.:17,4:3,3:2,2:6,p:2,P:4,p:3,s,4,.:21,4:2,3:3,2:4,s:7,4:2,.:25,4:2,3:4,4:7,.:28,4,2:4,s,P:2,s,.:31,4,2:3,s:2,P:2,s,.:30,4,3,2:3,p,P,s,P:2,s,.:25,4,3,2,.:2,4,3,2:2,s,p,s,P:2,s,.:26,4,3,2,.,4,3:3,4,W:2,4,P,s,.:27,4:2,.,4:2,3,4,W:4,4,.:31,4,W,4:2,W,g:2,W,4:2,.:31,4:4,g:2,4,W,g,4,.:31,4,3,M:2,r,W:2,r:2,M,.:30,4,3,M,R:2,W:2,R:3,r,.:29,4,3,M,R:2,W:2,Y,R:2,r,M,.:28,4,W,M:2,R:7,M,.:27,4,g,W:2,M,G:6,M,.:27,M:2,r,W:2,r:2,M,.:31,M,R:3,W:2,R:3,r,.:30,M,R:3,W:2,Y,R:3,r,.:29,M:2,R:9,M,.:29,M,G:9,.:15"],
+                sprint0: [40, 40, ".:146,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:25,4:3,2:2,3,4:4,2,P:2,p,4,.:20,4:5,1:3,2:8,p,P,s,4,.:17,4:3,1:3,2:17,4,.:15,4,1:2,2:22,4,.:15,4,3:2,2:17,4:5,.:16,4:4,1:3,2:10,W:5,4,W,4,.:13,4:2,1:2,2:15,W:4,K,W:2,K,4,.:12,4,2:18,W:4,K,W:2,K,4,K,.:12,4,3:3,2:14,W:4,K,W:2,K,4,K:3,.:12,4:3,1,2:12,g,W:4,g,W:2,K:2,G,K,.:11,4,1,2:14,P:3,W:2,P:5,K:2,.:11,4,2:15,P:5,p,P:6,p,.:12,4,3:3,2:10,P:3,s,P:5,p,P:2,p,4,.:9,4,W:2,4,.,4:3,3:2,2:7,p,P:2,p,s:3,P:2,p:3,4,.:9,4,W:4,4,s,.:2,4:2,3:3,2:5,p:2,P:4,p:3,s,4,.:10,4,W,g:2,W,4,p,s:5,4:2,3:3,2:3,s:7,4:2,.:12,4,g:2,4,p:8,4,2:4,p,P:2,p,.:21,s:3,p:7,s:3,2,s,P:4,.:24,s:7,P:3,s,p,P:4,s,.:16,4,W:2,4,.:2,s:5,P:6,s:2,p,P:2,p,s,.:15,4,W:4,4,s,P:9,s:2,3,s,p:4,.:16,4,W:2,g,W,4,P:7,s:3,4,3:3,s,p,s:2,.:16,4,g,W:2,g,4,P,s:6,.:2,4,2,4:5,.:19,4,g:2,4,s:2,.:7,4,2:5,4,.:30,M:4,4,2:3,4,.,M:4,.:24,M:2,r:2,R:2,M:2,4:2,M:2,R:2,r:2,M:2,.:21,M,R:2,W:2,r:2,R:2,M:2,R:2,r:2,W:2,R:2,M,.:19,M,R:2,W:2,R:3,Y,R:7,Y,W:2,R:2,M,.:18,M,R:2,W,R:2,4:2,M,R:3,M,4:2,R:2,W:2,R:2,M,.:18,M,R:2,r:2,R,4:2,M,R:3,M,4:2,R:2,r:2,R:2,M,.:19,M,R:7,W:3,R:8,M,.:21,M:2,R:4,W:5,R:4,M:2,.:24,M:3,R:2,r:5,R:2,M:3,.:27,M,G:9,M,.:16"],
+                sprint1: [40, 40, ".:186,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:25,4:3,2:2,3,4:4,2,P:2,p,4,.:20,4:5,1:3,2:8,p,P,s,4,.:17,4:3,1:3,2:17,4,.:15,4,1:2,2:22,4,.:15,4,3:2,2:17,4:5,.:16,4:4,1:3,2:10,W:5,4,W,4,.:13,4:2,1:2,2:15,W:4,K,W:2,K,4,.:12,4,2:18,W:4,K,W:2,K,4,K,.:12,4,3:3,2:14,W:4,K,W:2,K,4,K:3,.:12,4:3,1,2:12,g,W:4,g,W:2,K:2,G,K,.:11,4,1,2:14,P:3,W:2,P:5,K:2,.:11,4,2:15,P:5,p,P:6,p,.:12,4,3:3,2:10,P:3,s,P:5,p,P:2,p,4,.:9,4,W:2,4,.,4:3,3:2,2:7,p,P:2,p,s:3,P:2,p:3,4,.:9,4,W:4,4,s,.:2,4:2,3:3,2:5,p:2,P:4,p:3,s,4,.:10,4,W,g:2,W,4,p,s:5,4:2,3:3,2:3,s:7,4:2,.:12,4,g:2,4,p:8,4,2:4,p,P:2,p,.:21,s:3,p:7,s:3,2,s,P:4,.:24,s:7,P:3,s,p,P:4,s,.:16,4,W:2,4,.:2,s:5,P:6,s:2,p,P:2,p,s,.:15,4,W:4,4,s,P:9,s:2,3,s,p:4,.:16,4,W:2,g,W,4,P:7,s:3,4,3:3,s,p,s:2,.:16,4,g,W:2,g,4,P,s:6,.:2,4,2,4:5,.:19,4,g:2,4,s:2,.:5,M:4,2:4,M:4,.:26,M:2,R:2,r:2,M:4,r:2,R:2,M:2,.:23,M,R:4,W:3,R:2,W:3,R:4,M,.:21,M,R:2,r:2,W:2,R:6,W:2,r:2,R:2,M,.:20,M,R:3,4:2,M,R:2,W:2,M,R:2,4:2,R:3,M,.:20,M,R:3,4:2,M,R:2,W:2,M,R:2,4:2,R:3,M,.:20,M,R:3,Y,R:10,Y,R:3,M,.:21,M:2,R:4,r:2,R:2,r:2,R:4,M:2,.:24,M:2,R:10,M:2,.:27,M,G:9,M,.:16"],
+                sprint2: [40, 40, ".:146,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:25,4:3,2:2,3,4:4,2,P:2,p,4,.:20,4:5,1:3,2:8,p,P,s,4,.:17,4:3,1:3,2:17,4,.:15,4,1:2,2:22,4,.:15,4,3:2,2:17,4:5,.:16,4:4,1:3,2:10,W:5,4,W,4,.:13,4:2,1:2,2:15,W:4,K,W:2,K,4,.:12,4,2:18,W:4,K,W:2,K,4,K,.:12,4,3:3,2:14,W:4,K,W:2,K,4,K:3,.:12,4:3,1,2:12,g,W:4,g,W:2,K:2,G,K,.:11,4,1,2:14,P:3,W:2,P:5,K:2,.:11,4,2:15,P:5,p,P:6,p,.:12,4,3:3,2:10,P:3,s,P:5,p,P:2,p,4,.:9,4,W:2,4,.,4:3,3:2,2:7,p,P:2,p,s:3,P:2,p:3,4,.:9,4,W:4,4,s,.:2,4:2,3:3,2:5,p:2,P:4,p:3,s,4,.:10,4,W,g:2,W,4,p,s:5,4:2,3:3,2:3,s:7,4:2,.:12,4,g:2,4,p:8,4,2:4,p,P:2,p,.:21,s:3,p:7,s:3,2,s,P:4,.:24,s:7,P:3,s,p,P:4,s,.:16,4,W:2,4,.:2,s:5,P:6,s:2,p,P:2,p,s,.:15,4,W:4,4,s,P:9,s:2,3,s,p:4,.:16,4,W:2,g,W,4,P:7,s:3,4,3:3,s,p,s:2,.:16,4,g,W:2,g,4,P,s:6,.:2,4,2,4:5,.:19,4,g:2,4,s:2,.:7,4,2:5,4,.:30,M:4,4,2:3,4,.,M:4,.:24,M:2,R:2,r:2,M:2,4:2,M:2,r:2,R:2,M:2,.:21,M,R:2,r:2,W:2,R:2,M:2,R:2,W:2,r:2,R:2,M,.:19,M,R:3,Y,W:2,R:8,W:2,R,Y,R:2,M,.:18,M,R:2,r:2,R,4:2,M,R:3,M,4:2,R:2,r:2,R:2,M,.:18,M,R:2,W,R:2,4:2,M,R:3,M,4:2,R:2,W:2,R:2,M,.:19,M,R:7,r:2,R:9,M,.:21,M:2,R:2,W:3,R:3,W:3,R:2,M:2,.:24,M:3,R:2,r:5,R:2,M:3,.:27,M,G:9,M,.:16"],
+                sprint3: [40, 40, ".:186,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:25,4:3,2:2,3,4:4,2,P:2,p,4,.:20,4:5,1:3,2:8,p,P,s,4,.:17,4:3,1:3,2:17,4,.:15,4,1:2,2:22,4,.:15,4,3:2,2:17,4:5,.:16,4:4,1:3,2:10,W:5,4,W,4,.:13,4:2,1:2,2:15,W:4,K,W:2,K,4,.:12,4,2:18,W:4,K,W:2,K,4,K,.:12,4,3:3,2:14,W:4,K,W:2,K,4,K:3,.:12,4:3,1,2:12,g,W:4,g,W:2,K:2,G,K,.:11,4,1,2:14,P:3,W:2,P:5,K:2,.:11,4,2:15,P:5,p,P:6,p,.:12,4,3:3,2:10,P:3,s,P:5,p,P:2,p,4,.:9,4,W:2,4,.,4:3,3:2,2:7,p,P:2,p,s:3,P:2,p:3,4,.:9,4,W:4,4,s,.:2,4:2,3:3,2:5,p:2,P:4,p:3,s,4,.:10,4,W,g:2,W,4,p,s:5,4:2,3:3,2:3,s:7,4:2,.:12,4,g:2,4,p:8,4,2:4,p,P:2,p,.:21,s:3,p:7,s:3,2,s,P:4,.:24,s:7,P:3,s,p,P:4,s,.:16,4,W:2,4,.:2,s:5,P:6,s:2,p,P:2,p,s,.:15,4,W:4,4,s,P:9,s:2,3,s,p:4,.:16,4,W:2,g,W,4,P:7,s:3,4,3:3,s,p,s:2,.:16,4,g,W:2,g,4,P,s:6,.:2,4,2,4:5,.:19,4,g:2,4,s:2,.:5,M:4,2:4,M:4,.:26,M:2,r:2,R:2,M:4,R:2,r:2,M:2,.:23,M,R:2,W:3,R:6,W:3,R:2,M,.:21,M,R:4,Y,R:2,W:5,R:2,Y,R:3,M,.:20,M,R:3,4:2,M,R:2,r:2,M,R:2,4:2,R:3,M,.:20,M,R:3,4:2,M,R:2,r:2,M,R:2,4:2,R:3,M,.:20,M,R:2,r:2,R:4,W:3,R:4,r:2,R,M,.:21,M:2,R:3,W:2,r:4,W:2,R:3,M:2,.:24,M:2,R:10,M:2,.:27,M,G:9,M,.:16"],
+                crouch: [40, 40, ".:505,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:25,4:3,2:2,3,4:4,2,P:2,p,4,.:20,4:5,1:3,2:8,p,P,s,4,.:17,4:3,1:3,2:17,4,.:15,4,1:2,2:22,4,.:15,4,3:2,2:17,4:5,.:16,4:4,1:3,2:10,W:5,4,W,4,.:13,4:2,1:2,2:15,W:4,K,W:2,K,4,.:12,4,2:18,W:4,K,W:2,K,4,K,.:12,4,3:3,2:14,W:4,K,W:2,K,4,K:3,.:12,4:3,1,2:12,g,W:4,g,W:2,K:2,G,K,.:11,4,1,2:14,P:3,W:2,P:5,K:2,.:11,4,2:15,P:5,p,P:6,p,.:12,4,3:3,2:10,P:3,s,P:5,p,P:2,p,4,.:14,4:3,3:2,2:7,p,P:2,p,s:3,P:2,p:3,4,.:18,4:2,3:3,2:5,p:2,P:4,p:3,s,4,.:21,s,4:2,3:3,2:3,s:7,4:2,.:19,4,3,s,P,4,W:2,4,2,s,p,P:2,p,s,.:26,4,s,4,W:4,4,s,p:4,.:28,4:2,W,g:2,W,4,3,s,p,s:2,W,4,.:28,4,g:2,4:5,g,W:2,g,4,.:26,M:2,s:2,W,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                skid0: [40, 40, ".:138,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:21,4:2,1:3,2:14,4,.:19,4,1,2:19,4,.:19,4,3,2:16,4:4,.:19,4:3,1:2,2:10,W:5,4,W,4,.:16,4,1:2,2:13,W:4,K,W:2,K,4,.:14,4,2:16,W:4,K,W:2,K,4,K,.:14,4,3:2,2:13,W:4,K,W:2,K,4,K:3,.:14,4:2,1,2:11,g,W:4,g,W:2,K:2,G,K,.:13,4,2:13,P:3,W:2,P:5,K:2,.:15,4,3:2,2:9,P:5,p,P:6,p,.:14,4,W:2,4:2,3:2,2:6,P:3,s,P:5,p,P:2,p,4,.:13,4,W:2,g,W,4:2,3:2,2:4,p,P:2,p,K:3,P:2,p:3,4,.:14,4,g,W:2,g,4,p,4:2,3:2,2:3,p:2,P:4,p:3,s,4,.:16,4,g:2,4,p:4,4:2,3:2,2:2,s:7,4:2,s,4,W:2,4,.:15,s:3,p:3,4:2,2:4,s:3,P:5,4,W:4,4,.:17,s:2,p,4,2:4,s,P:8,4,W:2,g,W,4,.:19,s,4,2:3,s:2,P:4,s:4,4,g,W:2,g,4,.:19,4,3,2:3,p,P,s:4,.:5,4,g:2,4,.:18,4,3,2,4,3,2:2,s,p,P:2,p,s,.:28,4,3,4,3:3,s,p:4,.:30,4:3,3:3,s,p,s:2,.:33,4:5,2,4,.:34,4,3:2,4,2:2,4,.:34,4,3:2,4,2:2,4:2,.:33,4,3:2,4,2:3,4,M,.:3,M:2,.:26,4,W:2,4:3,W:2,4,M,.,M,R,r,M,.:24,4,g,W:2,g,4,g,W:2,g,4,M,R:3,r,.:24,M,R,r,W:2,M,R,r,W:3,R:3,r,M,.:23,M,R:3,W,M,R:3,W:2,Y,R:3,M,G,.:23,M,R:3,W,M,R:3,W:3,R:2,M,G,.:24,M:2,R:3,M:2,R:6,M,G,.:26,M,G:4,M,G:5,M,G,.:10"],
+                skid1: [40, 40, ".:139,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:21,4:2,1:3,2:14,4,.:19,4,1,2:19,4,.:19,4,3,2:16,4:4,.:19,4:3,1:2,2:10,W:5,4,W,4,.:16,4,1:2,2:13,W:4,K,W:2,K,4,.:14,4,2:16,W:4,K,W:2,K,4,K,.:14,4,3:2,2:13,W:4,K,W:2,K,4,K:3,.:14,4:2,1,2:11,g,W:4,g,W:2,K:2,G,K,.:13,4,2:13,P:3,W:2,P:5,K:2,.:15,4,3:2,2:9,P:5,p,P:6,p,.:14,4,W:2,4:2,3:2,2:6,P:3,s,P:5,p,P:2,p,4,.:12,4,W:4,4:3,3:2,2:4,p,P:2,p,K:3,P:2,p:3,4,.:13,4,W:2,g,W,4,s:2,4:2,3:2,2:3,p:2,P:4,p:3,s,4,W:2,4,.:11,4,g,W:2,g,4,p:2,s:2,4:2,3:2,2:2,s:7,4:2,W:4,4,.:11,4,g:2,4,p:5,4:2,2:4,s:2,P:6,4,W:2,g,W,4,.:14,s:3,p:3,4,2:4,s,P:5,s:3,4,g,W:2,g,4,.:17,s:3,4,2:3,s:2,P:2,s:3,.:4,4,g:2,4,.:20,4,3,2:3,p,P,s:2,P,s,.:27,4,3,2,4,3,2:2,s,p,P:2,p,s,.:28,4,3,4,3:3,s,p:4,.:30,4:3,3:3,s,p,s:2,.:33,4:5,2,4,.:34,4,3:2,4,2:2,4,.:34,4,3:2,4,2:2,4:2,.:33,4,3:2,4,2:3,4,M,.:3,M:2,.:26,4,W:2,4:3,W:2,4,M,.,M,R,r,M,.:24,4,g,W:2,g,4,g,W:2,g,4,M,R:3,r,.:24,M,R,r,W:2,M,R,r,W:3,R:3,r,M,.:23,M,R:3,W,M,R:3,W:2,Y,R:3,M,G,.:23,M,R:3,W,M,R:3,W:3,R:2,M,G,.:24,M:2,R:3,M:2,R:6,M,G,.:26,M,G:4,M,G:5,M,G,.:10"],
+                spring0: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,4,W:2,4,2:12,W:4,K,W:2,K,4,K:3,W,4,.:9,4,W:4,4,2:11,g,W:4,g,W:2,K:2,G,K,W:2,4,.:8,4,W:2,g,W,4,2:10,P:3,W:2,P:5,K:2,W,g,W,4,.:8,4,g,W:2,g,4,s,2:8,P:5,p,P:6,p,W:2,g,4,.:9,4,g:2,4,P:2,s,2:6,P:3,s,P:5,p,P:2,p,4,g:2,4,.:11,4,3,s,P:3,s,2:5,p,P:2,p,s:3,P:2,p:3,4,p:2,s,.:14,4,s,P:2,s:2,2:5,p:2,P:4,p:3,s,4,p:2,s,.:16,s,P:4,s:2,2:4,s:7,4:2,p:2,s,.:18,s,P:5,s,3:3,4:7,p:3,s,.:20,s:2,P:4,s,2,s,P:4,p:5,s,.:23,s:2,P:2,s,2,p,P:4,s,p:2,s:2,.:22,4,3,2,.,s:2,2:2,s,p,P:2,p,s:3,.:25,4,3,2,4,3:3,s,p:4,s,.:28,4:4,3:3,s,p,s:2,.:32,4:6,2,4,.:32,4,3:2,4:2,2:2,4,.:32,4,3:2,4:2,2:2,4,.:31,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4,2:2,4,.:29,4,g,W:2,g,4,.,4,W:2,4,.:28,M:2,r,W:2,r:2,4,g,W:2,g,4,.:27,M,R:2,W:2,R,M:2,r,W:2,r:2,M,.:26,G,M,R:2,W:2,M,R:2,W:2,R:3,r,M,.:25,G,M,R:3,G,M,R:2,W:2,Y,R:2,r,M,.:25,G,M,R:3,G,M,R:3,W,R:3,r,M,.:25,G:6,M,R:7,M,.:31,G:8,.:10"],
+                spring1: [40, 40, ".:63,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,G,K,.:13,4,W:2,4,2:10,P:3,W:2,P:5,K:2,W,4,.:11,4,W:4,4,2:8,P:5,p,P:6,p,W:2,4,.:10,4,W:2,g,W,4,2:7,P:3,s,P:5,p,P:2,p,4,g,W,4,.:10,4,g,W:2,g,4,2:7,p,P:2,p,s:3,P:2,p:3,4,W:2,g,4,.:11,4,g:2,4,P,s:2,2:6,p:2,P:4,p:3,s,4:2,g:2,4,.:15,s,P:3,s:3,2:4,s:7,4:2,p:2,s,.:18,s,P:5,s,3:3,4:7,p:3,s,.:20,s,P:5,s,2,s,P:4,p:5,s,.:22,s:3,P:2,s,2,p,P:4,s,p:3,s,.:22,4,3,2,.,s:2,2:2,s,p,P:2,p,s:4,.:24,4,3,2,4,3:3,s,p:4,s,.:28,4:4,3:3,s,p,s:2,.:32,4:6,2,4,.:32,4,3:2,4:2,2:2,4,.:32,4,3:2,4:2,2:2,4,.:31,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4,2:2,4,.:29,4,g,W:2,g,4,.,4,W:2,4,.:28,M:2,r,W:2,r:2,4,g,W:2,g,4,.:27,M,R:2,W:2,R,M:2,r,W:2,r:2,M,.:26,G,M,R:2,W:2,M,R:2,W:2,R:3,r,M,.:25,G,M,R:3,G,M,R:2,W:2,Y,R:2,r,M,.:25,G,M,R:3,G,M,R:3,W,R:3,r,M,.:25,G:6,M,R:7,M,.:31,G:8,.:10"],
+                hurt0: [40, 40, ".:99,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:21,4:2,1:3,2:14,4,.:19,4,1,2:16,W:4,4,.:18,4,3,2:14,W:5,4,W:2,4,.:16,4:3,1:2,2:10,W:2,K,W:3,K,W:2,4,.:14,4,1:2,2:13,W:2,K,W:3,K,W:2,4,.:13,4,2:16,W:8,4,K,.:14,4,3:2,2:13,g,W:4,g,W:2,4,K:3,.:12,4,W,4:2,1,2:10,P:3,W:2,P:4,K:2,G,K,.:12,4:2,2:12,P:5,p,P:5,K:2,.:13,4,g,4,3:2,2:9,P:4,K:2,P:3,p,P:2,p,4,W:2,4,.:10,4,g:2,4:2,3:2,2:6,p,P:2,K,R:2,K,P:2,p:3,4,W:4,4,.:12,s,p,4:2,3:2,2:5,p:2,P,K:2,P,p:3,s,4:2,W:2,g,W,4,.:13,s,p:2,4:2,3:3,2:3,s:7,4:2,P,4,g,W:2,g,4,.:14,s:2,p:4,s,.,4:5,.,s:3,P:4,4,g:2,4,.:17,s,p:3,4:2,2:4,s:2,P:6,s:3,.:20,s:2,p,4,2:4,p,s,P:5,s:2,.:25,s,4,2:3,s,P,s,P:2,s:3,.:27,4,3,2:3,p,P:2,s:3,.:26,4,3,2,.,4,3,2:2,s,p,P:2,p,s,.:27,4,3,2,4,3:3,s,p:4,.:29,4:4,3:3,s,p,s:2,.:32,4:6,2,4:2,.:30,4,3:2,4,.,4,2:4,4:2,.:27,4,3:2,4,.:3,4,2:5,4,.:5,M:2,.:16,4,W:2,4,3,4,.:5,4:2,2:2,4,W:2,4,.:2,M,R,r,M,.:14,4,g,W:2,g,4,.:8,4:2,g,W:2,g,4,M,R:3,r,.:13,M:2,r,W:2,r:2,M,.:8,M,R,r,W:3,R:3,r,M,.:13,M,R:2,W:2,R:3,r,M,.:5,M,R:3,W:2,Y,R:3,M,G,.:13,G,M,R:2,W:2,Y,R:2,r,M,.:4,M,R:3,W:3,R:2,M,G,.:15,G,M,R:3,W,R:3,r,M,.:3,M:2,R:6,M,G,.:17,G,M,R:7,M,.:4,M,G:5,M,G,.:19,G:8,.:60"],
+                hurt1: [40, 40, ".:139,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:21,4:2,1:3,2:14,4,.:19,4,1,2:16,W:4,4,.:18,4,3,2:14,W:5,4,W:2,4,.:16,4:3,1:2,2:10,W:2,K,W:3,K,W:2,4,.:14,4,1:2,2:13,W:2,K,W:3,K,W:2,4,.:13,4,2:16,W:8,4,K,.:14,4,3:2,2:13,g,W:4,g,W:2,4,K:3,.:12,4,W,4:2,1,2:10,P:3,W:2,P:4,K:2,G,K,W:2,4,.:9,4:2,2:12,P:5,p,P:5,K:2,W:4,4,.:8,4,g,4,3:2,2:9,P:4,K:2,P:3,p,P:2,p,4,W,g,W,4,.:9,4,g:2,4:2,3:2,2:6,p,P:2,K,R:2,K,P:2,p:3,4,g,W:2,g,4,.:12,s,p,4:2,3:2,2:5,p:2,P,K:2,P,p:3,s,4,P,4,g:2,4,.:14,s:2,p,4:2,3:3,2:3,s:7,4:2,P,s:3,.:18,s,p:4,s,.,4:5,.,s,P:3,s:2,.:22,s,p:3,4:2,2:4,s:2,P:3,s,.:25,s:2,p,4,2:4,p,s,P:3,s,.:28,s,4,2:3,s,P,s,P,s:2,.:29,4,3,2:3,p,P:2,s,P,s,.:26,4,3,2,.,4,3,2:2,s,p,P:2,p,s,.:27,4,3,2,4,3:3,s,p:4,.:29,4:4,3:3,s,p,s:2,.:32,4:6,2,4:2,.:30,4,3:2,4,.,4,2:4,4:2,.:27,4,3:2,4,.:3,4,2:5,4,.:5,M:2,.:16,4,W:2,4,3,4,.:5,4:2,2:2,4,W:2,4,.:2,M,R,r,M,.:14,4,g,W:2,g,4,.:8,4:2,g,W:2,g,4,M,R:3,r,.:13,M:2,r,W:2,r:2,M,.:8,M,R,r,W:3,R:3,r,M,.:13,M,R:2,W:2,R:3,r,M,.:5,M,R:3,W:2,Y,R:3,M,G,.:13,G,M,R:2,W:2,Y,R:2,r,M,.:4,M,R:3,W:3,R:2,M,G,.:15,G,M,R:3,W,R:3,r,M,.:3,M:2,R:6,M,G,.:17,G,M,R:7,M,.:4,M,G:5,M,G,.:19,G:8,.:20"],
+                victory0: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:2,4,.:11,4,3:3,2:13,g,W:4,g,W:2,K:2,4,W,4,.:12,4:3,3,2:10,P:3,W:2,P:5,K:2,W,.:13,4,1,2:11,P:5,p,P:5,4,W:2,4,.:11,4,2:12,P:3,s,P:5,p,P,4,W:4,4,.:11,4,3:3,2:8,p,P:2,p,s:3,P:2,p:2,4,W,g:2,W,4,.:13,4:3,3:2,2:6,p:2,P:4,p:3,s,4:2,g:2,4,.:17,4:2,3:3,2:4,s:7,4:2,s,P:3,s,.:20,4:2,3:4,4:7,s:2,P:3,s,.:22,s,4:2,2:4,s:5,P:4,s,.:22,s,P,4,2:4,p,P,s,P:6,s,.:22,s,P:2,4,2:3,s,P:2,s,P:3,s:3,.:22,s,P,4:2,3,2:3,p,P:3,s:3,.:25,4,3,2,W,4,3,2:2,s,p,P:2,p,s,.:27,4,3,2,4,3:3,s,p:4,.:29,4:4,3:3,s,p,s:2,.:30,s:2,4:6,2,4,.:32,4,3:2,4:2,2:2,4,.:31,4,3:3,4:2,2:3,4,.:30,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4:2,W:2,4,.:28,4,g,W:2,g,4,.,4,g,W:2,g,4,.:26,M:2,r,W:2,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                victory1: [40, 40, ".:62,4:3,.:29,4:2,.:5,4,2,3,4,.:28,4,2,3,4,.:3,4,2,P,3,4,.:27,4,2:2,3,4:4,2,P:2,p,4,.:23,4:4,1:3,2:6,p,P,s,4,.:20,4:3,1:3,2:14,4,.:17,4:2,1:2,2:19,4,.:15,4,1,2:17,W:5,4:2,.:14,4,2:17,W:6,4,W,4,.:14,4,3:3,2:13,W:4,K,W:2,K,4,.:16,4:3,1:3,2:9,W:4,K,W:2,K,4,.:14,4:2,1:2,2:13,W:4,K,W:2,K,4,K,.:12,4,1,2:16,W:4,K,W:2,K,4,K:3,4,.:10,4,3:3,2:13,g,W:4,g,W:2,K:2,G,4,W,4,.:11,4:3,3,2:10,P:3,W:2,P:5,K:2,.,W,.:12,4,1,2:11,P:5,p,P:5,4,W:2,4,.:11,4,2:12,P:3,s,P:5,p,P,4,W:4,4,.:11,4,3:3,2:8,p,P:2,p,s:3,P:2,p:2,4,W,g:2,W,4,.:13,4:3,3:2,2:6,p:2,P:4,p:3,s,4:2,g:2,4,.:17,4:2,3:3,2:4,s:7,4:2,s,P:3,s,.:20,4:2,3:4,4:7,s:2,P:3,s,.:22,s,4:2,2:4,s:5,P:4,s,.:22,s,P,4,2:4,p,P,s,P:6,s,.:22,s,P:2,4,2:3,s,P:2,s,P:3,s:3,.:22,s,P,4:2,3,2:3,p,P:3,s:3,.:25,4,3,2,W,4,3,2:2,s,p,P:2,p,s,.:27,4,3,2,4,3:3,s,p:4,.:29,4:4,3:3,s,p,s:2,.:30,s:2,4:6,2,4,.:32,4,3:2,4:2,2:2,4,.:31,4,3:3,4:2,2:3,4,.:30,4,3:2,4,.:2,4,2:2,4,.:30,4,W:2,4,.:2,4:2,W:2,4,.:28,4,g,W:2,g,4,.,4,g,W:2,g,4,.:26,M:2,r,W:2,r:2,M:2,r,W:2,r:2,M,.:24,M,R:3,W:2,R,M,R:3,W:2,R:3,r,.:23,M,R:3,W:2,Y,M,R:3,W:2,Y,R:3,r,.:22,M:2,R:5,M:2,R:9,M,.:22,M,G:6,M,G:9,.:10"],
+                ball0: [26, 26, ".:36,4:6,.:18,4:3,3:4,4:3,.:14,4:2,3:10,4:2,.:11,4:2,3:2,2:8,3:2,4:2,.:9,4,3:3,1:7,2:3,3:3,4,.:7,4:2,3,2:2,1,2:5,1:3,2:3,3,4:2,.:6,4,3:2,2:7,4:4,2:3,3:2,4,.:5,4,3:2,2:9,4:4,2:3,3:2,4,.:4,4,3,2:3,4:2,2:7,4:3,2:3,3,4,.:3,4:2,3,2:3,4:2,2:8,4:2,2:3,3,4:2,.:2,4,3:2,2:2,4:3,2:3,1:2,2:8,3:2,4,.:2,4,3:2,2:2,4:3,2:2,1:4,2:6,1,3:2,4,.:2,4,3:2,2,1,4:3,2:2,1:4,2:5,1:2,3:2,4,.:2,4,3:2,2,1,4:3,2:3,1:2,2:6,W,1,3:2,4,.:2,4:2,3,2,1:2,2:12,W:2,2,3,4:2,.:3,4,3,2:2,W,2:9,4:2,W:3,2,3,4,.:4,4,3:2,2,W:2,2:5,4:5,1,W,2,3:2,4,.:5,4,3:2,W:2,2:4,4:5,1:2,2,3:2,4,.:6,4:2,3,2,1:2,2:3,4:2,1:2,2:4,3,4:2,.:7,4,3:3,1:2,2:8,3:3,4,.:9,4:2,3:2,2:8,3:2,4:2,.:11,4:2,3:10,4:2,.:14,4:3,3:4,4:3,.:18,4:6,.:36"],
+                ball1: [26, 26, ".:36,4:6,.:18,4:3,2:4,4:3,.:14,4:2,2:10,4:2,.:11,4:2,2:2,1:8,2:2,4:2,.:9,4,2:3,1:10,2:3,4,.:7,4:2,2,1,W:3,1,3:4,1:5,2,4:2,.:6,4,2:2,1,W:2,1,2,3:6,1:3,2:2,4,.:5,4,2:2,1:4,2:2,3:6,1:4,2:2,4,.:4,4,2,1:4,2:10,1:4,2,4,.:3,4:2,2,1:3,2:12,1,W,1,2,4:2,.:2,4,2:2,1:3,2:5,W:2,2:5,1,W,1,2:2,4,.:2,4,2:2,1:2,3:2,2:3,W:4,2:4,1,W,1,2:2,4,.:2,4,2:2,1:2,3:3,2:2,W:4,2:3,3,1:3,2:2,4,.:2,4,2:2,1:3,3:2,2:3,W:2,2:3,3:2,1:3,2:2,4,.:2,4:2,2,1:3,3:2,2:8,3:2,1:3,2,4:2,.:3,4,2,1:3,3:3,2:6,3:3,1:3,2,4,.:4,4,2:2,1:3,3:2,2:5,3:3,1:3,2:2,4,.:5,4,2:2,1:3,W,2:5,3:2,1:3,2:2,4,.:6,4:2,2,1:2,W:3,1:9,2,4:2,.:7,4,2:3,1,W:3,1:6,2:3,4,.:9,4:2,2:2,1:8,2:2,4:2,.:11,4:2,2:10,4:2,.:14,4:3,2:4,4:3,.:18,4:6,.:36"],
+                ball2: [26, 26, ".:36,4:6,.:18,4:3,3:4,4:3,.:14,4:2,3:10,4:2,.:11,4:2,3:2,2:8,3:2,4:2,.:9,4,3:3,2:8,1:2,3:3,4,.:7,4:2,3,2:4,1:2,4:2,2:3,1:2,2,3,4:2,.:6,4,3:2,2,1:2,4:5,2:4,W:2,3:2,4,.:5,4,3:2,2,W,1,4:5,2:5,W:2,2,3:2,4,.:4,4,3,2,W:3,4:2,2:9,W,2:2,3,4,.:3,4:2,3,2,W:2,2:12,1:2,2,3,4:2,.:2,4,3:2,1,W,2:6,1:2,2:3,4:3,1,2,3:2,4,.:2,4,3:2,1:2,2:5,1:4,2:2,4:3,1,2,3:2,4,.:2,4,3:2,1,2:6,1:4,2:2,4:3,2:2,3:2,4,.:2,4,3:2,2:8,1:2,2:3,4:3,2:2,3:2,4,.:2,4:2,3,2:3,4:2,2:8,4:2,2:3,3,4:2,.:3,4,3,2:3,4:3,2:7,4:2,2:3,3,4,.:4,4,3:2,2:3,4:4,2:9,3:2,4,.:5,4,3:2,2:3,4:4,2:7,3:2,4,.:6,4:2,3,2:3,1:3,2:5,1,2:2,3,4:2,.:7,4,3:3,2:3,1:7,3:3,4,.:9,4:2,3:2,2:8,3:2,4:2,.:11,4:2,3:10,4:2,.:14,4:3,3:4,4:3,.:18,4:6,.:36"],
+                ball3: [26, 26, ".:36,4:6,.:18,4:3,2:4,4:3,.:14,4:2,2:10,4:2,.:11,4:2,2:2,1:8,2:2,4:2,.:9,4,2:3,1:6,W:3,1,2:3,4,.:7,4:2,2,1:9,W:3,1:2,2,4:2,.:6,4,2:2,1:3,3:2,2:5,W,1:3,2:2,4,.:5,4,2:2,1:3,3:3,2:5,3:2,1:3,2:2,4,.:4,4,2,1:3,3:3,2:6,3:3,1:3,2,4,.:3,4:2,2,1:3,3:2,2:8,3:2,1:3,2,4:2,.:2,4,2:2,1:3,3:2,2:3,W:2,2:3,3:2,1:3,2:2,4,.:2,4,2:2,1:3,3,2:3,W:4,2:2,3:3,1:2,2:2,4,.:2,4,2:2,1,W,1,2:4,W:4,2:3,3:2,1:2,2:2,4,.:2,4,2:2,1,W,1,2:5,W:2,2:5,1:3,2:2,4,.:2,4:2,2,1,W,1,2:12,1:3,2,4:2,.:3,4,2,1:4,2:10,1:4,2,4,.:4,4,2:2,1:4,3:6,2:2,1:4,2:2,4,.:5,4,2:2,1:3,3:6,2,1,W:2,1,2:2,4,.:6,4:2,2,1:5,3:4,1,W:3,1,2,4:2,.:7,4,2:3,1:10,2:3,4,.:9,4:2,2:2,1:8,2:2,4:2,.:11,4:2,2:10,4:2,.:14,4:3,2:4,4:3,.:18,4:6,.:36"],
+                spindash0: [34, 28, ".:242,4:2,.:2,4:2,.:2,4:2,.,4,.:24,4:2,3:2,4,1:3,4,1,.:5,4:4,.:17,4:2,3:4,1:2,.:2,4:3,3:4,4:3,.:16,4,3:5,4:2,3:9,4:2,.:17,4:2,3,4,3:5,2:3,3:4,4:2,.:17,4:2,3:3,1:2,2:6,3:3,4:2,.:15,4:2,3:2,1:3,2:8,3:3,4,.:9,4:2,.:2,4,3,4,3:2,W,1,2:10,3:3,4,.:5,4:4,3:2,4,1:2,3:3,W,1,2:12,3:2,4,.:9,4:2,3:6,1:2,2:12,3:2,4,.:11,4,3:4,2,1:2,2:10,1:2,3:2,4,.:12,3:4,2:13,1:2,3,4:2,.:12,3:3,2:14,W,1,3,4,.:13,3:3,2:13,W,1:2,4:2,.:13,3:3,2:12,1:2,3:2,4,.:13,4,3:4,2:9,1:3,3:2,4,.:10,4:3,3:6,2:10,3:3,4,.:15,4:3,3:4,2:6,3:4,4,.:18,4:2,3:11,4:2,.:19,4:18,.:16,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,.:6"],
+                spindash1: [34, 28, ".:176,4:2,.:2,4,.:31,4,2:2,4:4,.,4,.:27,4,2:2,1:2,4,1,.:27,4:3,2:2,1:2,.:4,4:4,.:21,2:5,.,4:3,2:4,4:3,.:19,4:2,2,4:2,2:9,4:2,.:15,4,.:2,4,.,4,2:5,1:3,2:4,4:2,.:7,4:3,.,4:3,1,4:4,2:3,1:2,W:3,1:3,2:3,4:2,.:9,2:5,1,4:2,2:2,1:11,2:3,4,.:10,4:3,2:2,4,2:2,1:12,2:3,4,.:13,4,2:3,1:14,2:2,4,.:13,2:4,1:14,2:2,4,.:13,2:3,1:15,2:2,4,.:12,2:4,1:14,2:2,4:2,.:10,4:2,2:3,1:15,2:2,4,.:7,4:3,2:6,1:14,2:2,4:2,.:11,4:2,2:3,1:13,2:3,4,.:14,2:4,1:11,2:3,4,.:15,2:4,1:10,2:3,4,.:17,4,2:4,1:6,2:4,4,.:18,4:2,2:11,4:2,.:19,4:18,.:16,G,W,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,G,.:6"],
+                spindash2: [34, 28, ".:283,4,.:2,4,.:6,4:4,.:12,4:7,1:2,4:2,1,.:3,4:3,3:4,4:3,.:12,3:6,1:3,.,4:2,3:9,4:2,.:12,4:3,3:5,4,3:5,2:3,3:4,4:2,.:15,4,3,4:2,3:3,2:8,3:3,4:2,.:14,4:3,3:2,2:11,3:3,4,.:14,3,4,3:2,1:2,2:8,1:2,3:3,4,.:13,4,3:3,1:2,2:10,1:2,3:2,4,.:9,4:3,1,3:4,1:2,2:10,W,1,3:2,4,.:5,4:4,3:7,2,W,1,2:10,W,1,3:2,4,.:9,4:3,3:4,2,W,1,2:10,1:2,3,4:2,.:12,3:3,2:2,W,1,2:10,1:2,3,4,.:13,3:3,2:2,1:3,2:8,1:2,3,4:2,.:13,3:3,2:13,3:3,4,.:14,3:4,2:11,3:3,4,.:14,4,3:4,2:10,3:3,4,.:12,4:3,3:2,4,3:4,2:6,3:4,4,.:16,4:4,3:11,4:2,.:19,4:18,.:16,W,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,G:2,.:6"],
+                spindash3: [34, 28, ".:143,4:2,.,4,.:32,4,2,4:4,.,4,.:27,4,2:2,1:2,4,1,.:28,4:2,2:2,1:2,.:30,2:4,.:4,4:4,.:22,4:2,2:2,.,4:3,2:4,4:3,.:8,4:2,.:2,4:2,.:2,4:2,.,4,.,4:3,2:9,4:2,.:9,4:2,2:2,4,1:3,4,1,.,4,2:5,1:3,2:4,4:2,.:10,4:2,2:4,1,4:2,2:3,W,1:7,2:3,4:2,.:11,4,2:3,4:2,2:2,W:2,1:9,2:3,4,.:13,4,2,4,2:2,1:12,2:3,4,.:14,2:3,1:14,2:2,4,.:13,2:4,1:14,2:2,4,.:13,2:3,1:15,2:2,4,.:10,4:2,2:4,1:14,2:2,4:2,.:6,4:3,2:6,1:15,2:2,4,.:11,4:2,2:3,1:15,2,4:2,.:13,2:3,1:12,W,1:2,2,4,.:14,2:4,1:12,2:2,4,.:15,2:4,1:10,2:3,4,.:17,4,2:4,1:6,2:4,4,.:18,4:2,2:11,4:2,.:19,4:18,.:16,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,G:2,W,.:6"],
+                lifeIcon: [16, 16, "4:17,Y:13,g,4:2,Y,3:7,4:2,3:3,G,4:2,Y,3:2,4:2,3:2,4,2,P,4,3:2,G,4:2,Y,4,1:2,2:2,4,2,P:2,p,4,3,G,4:3,1,2:10,4,G,4:2,3,4,2:5,W:4,4:2,G,4:3,1,2:5,W:2,K,W,K,4,G,4:2,3,4,2:5,W:2,K,W,K:2,G,4:2,3:2,4,2:4,P:5,K,G,4:2,3:3,4,2:2,P:2,s,P:2,p:2,G,4:2,3:4,4,2,p,P:4,p,4,G,4:2,3:5,4:2,s:4,4,3,G,4:2,3:7,4:4,3:2,G,4:2,g,G:13,4:17"]
+            };
+            const bakeS = (k) => bakeRLE(SONIC_RLE[k][0], SONIC_RLE[k][1], SONIC_RLE[k][2], SONIC_PAL);
+            SPRITES.sonicIdle = bakeS('idle');
+            SPRITES.sonicIdleBlink = bakeS('idleBlink');
+            SPRITES.sonicWait = [bakeS('wait1'), bakeS('wait2')];
+            SPRITES.sonicWalk = [0, 1, 2, 3, 4, 5].map(i => bakeS('walk' + i));
+            SPRITES.sonicSprint = [0, 1, 2, 3].map(i => bakeS('sprint' + i));
+            SPRITES.sonicCrouch = bakeS('crouch');
+            SPRITES.sonicSkid = [bakeS('skid0'), bakeS('skid1')];
+            SPRITES.sonicSpring = [bakeS('spring0'), bakeS('spring1')];
+            SPRITES.sonicHurt = [bakeS('hurt0'), bakeS('hurt1')];
+            SPRITES.sonicVictory = [bakeS('victory0'), bakeS('victory1')];
+            SPRITES.sonicBall = [0, 1, 2, 3].map(i => bakeS('ball' + i));
+            SPRITES.sonicSpindash = [0, 1, 2, 3].map(i => bakeS('spindash' + i));
+            SPRITES.sonicLifeIcon = bakeS('lifeIcon');
 
             // --- 4. EMERALD HILL CHECKERED DIRT TILE (32x32) ---
             const tileCanvas = document.createElement('canvas');
@@ -1604,7 +1279,7 @@
         const sonic = {
             x: 90, y: 148, vx: 0, vy: 0,
             facing: 1, grounded: false, rolling: false, crouching: false, skidding: false,
-            spindash: false, spindashCharge: 0,
+            spindash: false, spindashCharge: 0, springing: false,
             angle: 0, animFrame: 0, idleTimer: 0,
             invulnTimer: 0, hurtTimer: 0, shield: false, dead: false,
             inLoop: false, loopAngle: 0, loopProgress: 0, loopSpeed: 0, loopDir: 1, loopCooldown: 0
@@ -1649,6 +1324,7 @@
             sonic.skidding = false;
             sonic.spindash = false;
             sonic.spindashCharge = 0;
+            sonic.springing = false;
             sonic.angle = 0;
             sonic.invulnTimer = 90;
             sonic.hurtTimer = 0;
@@ -1899,6 +1575,7 @@
                                     sonic.vx -= PHYS.DECEL;
                                     sonic.skidding = true;
                                     if (frameCount % 6 === 0) audio.sfxSkid();
+                                    if (frameCount % 4 === 0) spawnParticles(sonic.x + 6, sonic.y + 14, '#FFFFFF', 2, 1.3);
                                 } else {
                                     sonic.facing = -1;
                                     sonic.vx = Math.max(-PHYS.TOP_SPEED, sonic.vx - PHYS.ACCEL);
@@ -1908,6 +1585,7 @@
                                     sonic.vx += PHYS.DECEL;
                                     sonic.skidding = true;
                                     if (frameCount % 6 === 0) audio.sfxSkid();
+                                    if (frameCount % 4 === 0) spawnParticles(sonic.x - 6, sonic.y + 14, '#FFFFFF', 2, 1.3);
                                 } else {
                                     sonic.facing = 1;
                                     sonic.vx = Math.min(PHYS.TOP_SPEED, sonic.vx + PHYS.ACCEL);
@@ -1925,12 +1603,14 @@
                             sonic.rolling = true;
                             sonic.crouching = false;
                             sonic.skidding = false;
+                            sonic.springing = false;
                             audio.sfxJump();
                         }
                     }
                 } else {
                     // Air Control
                     sonic.angle *= 0.85;
+                    if (sonic.vy >= 0 || sonic.hurtTimer > 0) sonic.springing = false;
                     if (sonic.hurtTimer === 0) {
                         if (keys.left) {
                             sonic.facing = -1;
@@ -1939,13 +1619,14 @@
                             sonic.facing = 1;
                             sonic.vx = Math.min(PHYS.TOP_SPEED, sonic.vx + PHYS.AIR_ACCEL);
                         }
-                        if (!keys.jump && sonic.vy < -3.6) sonic.vy = -3.6;
+                        if (!keys.jump && !sonic.springing && sonic.vy < -3.6) sonic.vy = -3.6;
                     }
                     sonic.vy = Math.min(9.5, sonic.vy + PHYS.GRAVITY);
                 }
 
                 sonic.vx = Math.max(-PHYS.MAX_SPEED, Math.min(PHYS.MAX_SPEED, sonic.vx));
                 const prevY = sonic.y;
+                const wasAirborne = !sonic.grounded;
                 sonic.x += sonic.vx;
                 sonic.y += sonic.vy;
 
@@ -1977,7 +1658,8 @@
                                 sonic.y = topY - 16;
                                 sonic.vy = 0;
                                 sonic.grounded = true;
-                                sonic.rolling = false;
+                                sonic.springing = false;
+                                if (wasAirborne && !keys.down) sonic.rolling = false;
                                 landed = true;
                                 break;
                             }
@@ -1990,7 +1672,8 @@
                             sonic.y = ty - 16;
                             sonic.vy = 0;
                             sonic.grounded = true;
-                            if (Math.abs(sonic.vx) < 0.8) sonic.rolling = false;
+                            sonic.springing = false;
+                            if ((wasAirborne && !keys.down) || Math.abs(sonic.vx) < 0.45) sonic.rolling = false;
                             landed = true;
                         } else if (sonic.grounded && ty < 215 && Math.abs((sonic.y + 16) - ty) <= 14) {
                             sonic.y = ty - 16;
@@ -2004,11 +1687,15 @@
 
                 if (sonic.y > VIEW_H + 36) killSonic();
 
-                if (Math.abs(sonic.vx) > 0.2) {
-                    sonic.animFrame += Math.abs(sonic.vx) * 0.08 + 0.08;
+                const absVx = Math.abs(sonic.vx);
+                if (absVx > 0.2) {
+                    // Authentic Genesis speed-scaled run/sprint cadence
+                    sonic.animFrame += absVx > 4.4 ? (0.24 + absVx * 0.055) : (0.10 + absVx * 0.075);
                     sonic.idleTimer = 0;
-                } else {
+                } else if (sonic.grounded && !sonic.crouching && !sonic.spindash) {
                     sonic.idleTimer++;
+                } else {
+                    sonic.idleTimer = 0;
                 }
             }
 
@@ -2053,6 +1740,7 @@
                     sonic.vy = sp.power;
                     sonic.grounded = false;
                     sonic.rolling = false;
+                    sonic.springing = true;
                     sp.bounceTimer = 14;
                     audio.sfxSpring();
                 }
@@ -2466,41 +2154,57 @@
             ctx.scale(sonic.facing, 1);
 
             const speed = Math.abs(sonic.vx);
-            const isBall = sonic.rolling || sonic.spindash || (!sonic.grounded && !sonic.hurtTimer && !sonic.dead);
 
             if (sonic.hurtTimer > 0 || sonic.dead) {
-                ctx.drawImage(SPRITES.sonicHurt, -17, -21);
-            } else if (isBall) {
-                const ballSpr = SPRITES.sonicBall[Math.floor(frameCount / 2) % SPRITES.sonicBall.length];
-                ctx.drawImage(ballSpr, -11, -6);
-                if (sonic.spindash) {
-                    ctx.fillStyle = frameCount % 4 < 2 ? '#FFFFFF' : '#4088FF';
-                    ctx.fillRect(-20, 4, 9, 2);
-                    ctx.fillRect(-18, 8, 7, 2);
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(-23 - (frameCount % 3) * 2, 6, 6, 6);
-                }
+                const hurtSpr = SPRITES.sonicHurt[Math.floor(frameCount / 5) % SPRITES.sonicHurt.length];
+                ctx.drawImage(hurtSpr, -20, -24);
+            } else if (sonic.spindash) {
+                // Iconic Sonic 2 Spin Dash + animated Genesis speed-dust plume
+                const sdFrame = Math.floor(frameCount / 2) % SPRITES.sonicSpindash.length;
+                const dustPhase = frameCount % 6;
+                const boost = Math.min(6, sonic.spindashCharge);
+                // Multi-puff white/cyan exhaust cloud whipping behind Sonic
+                ctx.fillStyle = '#C0CCE4';
+                ctx.fillRect(-26 - dustPhase, 8, 12 + boost, 7);
+                ctx.fillRect(-30 - (dustPhase % 3) * 2, 11, 10 + boost, 5);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(-24 - dustPhase, 6, 10 + boost, 6);
+                ctx.fillRect(-28 - (dustPhase % 4), 10, 9 + boost, 4);
+                ctx.fillStyle = dustPhase < 3 ? '#78C0FF' : '#FFFFFF';
+                ctx.fillRect(-21 - dustPhase, 13, 8, 2);
+                ctx.drawImage(SPRITES.sonicSpindash[sdFrame], -19, -12);
+            } else if (sonic.rolling) {
+                // Shimmering 4-frame circular Sega Genesis Spin Ball (26x26, flush at y=+16)
+                const ballSpeed = Math.max(1, Math.min(3, Math.floor(4 - speed * 0.35)));
+                const ballSpr = SPRITES.sonicBall[Math.floor(frameCount / ballSpeed) % SPRITES.sonicBall.length];
+                ctx.drawImage(ballSpr, -13, -10);
             } else {
-                let spr = SPRITES.sonicIdle1;
-                if (sonic.crouching) {
+                let spr = SPRITES.sonicIdle;
+                if (signpost.triggered && sonic.grounded && speed < 1.2) {
+                    spr = SPRITES.sonicVictory[Math.floor(frameCount / 12) % SPRITES.sonicVictory.length];
+                } else if (sonic.springing && !sonic.grounded) {
+                    spr = SPRITES.sonicSpring[Math.floor(frameCount / 6) % SPRITES.sonicSpring.length];
+                } else if (sonic.crouching) {
                     spr = SPRITES.sonicCrouch;
                 } else if (sonic.skidding) {
-                    spr = SPRITES.sonicSkid;
-                } else if (speed > 4.6 && sonic.grounded) {
+                    spr = SPRITES.sonicSkid[Math.floor(frameCount / 4) % SPRITES.sonicSkid.length];
+                } else if (speed > 4.4 || sonic.inLoop) {
                     spr = SPRITES.sonicSprint[Math.floor(sonic.animFrame) % SPRITES.sonicSprint.length];
-                } else if (speed > 0.25 && sonic.grounded) {
-                    spr = SPRITES.sonicRun[Math.floor(sonic.animFrame) % SPRITES.sonicRun.length];
-                } else if (sonic.idleTimer > 180 && frameCount % 20 < 10) {
-                    spr = SPRITES.sonicIdle2;
+                } else if (speed > 0.2 || !sonic.grounded) {
+                    spr = SPRITES.sonicWalk[Math.floor(sonic.animFrame) % SPRITES.sonicWalk.length];
+                } else if (sonic.idleTimer > 150) {
+                    spr = SPRITES.sonicWait[Math.floor(frameCount / 14) % SPRITES.sonicWait.length];
+                } else if (sonic.idleTimer > 30 && (frameCount % 180) < 7) {
+                    spr = SPRITES.sonicIdleBlink;
                 }
-                ctx.drawImage(spr, -17, -21);
+                ctx.drawImage(spr, -20, -24);
             }
 
             if (sonic.shield) {
                 ctx.strokeStyle = frameCount % 6 < 3 ? 'rgba(64, 136, 255, 0.9)' : 'rgba(186, 230, 253, 0.55)';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.arc(0, -2, 19, 0, Math.PI * 2);
                 ctx.stroke();
             }
 
@@ -2508,7 +2212,7 @@
         }
 
         // =========================================================================
-        // 11. AUTHENTIC SONIC 2 HUD & TITLE CARD
+        // 11. AUTHENTIC SONIC 2D ADVENTURE HUD & TITLE CARD
         // =========================================================================
         function drawHUD() {
             ctx.font = '8px "Press Start 2P", monospace';
@@ -2535,24 +2239,26 @@
             drawShadowText('RINGS', 12, 34, ringColor);
             drawShadowText(String(rings), 64, 34, '#FFFFFF');
 
-            // Bottom-Left Sonic Life Badge
-            ctx.drawImage(SPRITES.sonicIdle1, 0, 0, 34, 18, 8, VIEW_H - 22, 20, 11);
-            drawShadowText('SONIC', 30, VIEW_H - 22, '#F8E000');
-            drawShadowText(`x ${lives}`, 30, VIEW_H - 12, '#FFFFFF');
+            // Bottom-Left Crisp 16x16 Sonic Life Badge
+            ctx.drawImage(SPRITES.sonicLifeIcon, 8, VIEW_H - 23);
+            drawShadowText('SONIC', 28, VIEW_H - 22, '#F8E000');
+            drawShadowText(`x ${lives}`, 28, VIEW_H - 12, '#FFFFFF');
 
-            // Sonic 2 Zone Title Card Slide-In
+            // Zone Title Card Slide-In
             if (titleCardTimer > 0) {
                 const alpha = Math.min(1, titleCardTimer / 25);
                 ctx.save();
                 ctx.globalAlpha = alpha;
-                ctx.fillStyle = '#1858E0';
-                ctx.fillRect(0, 64, VIEW_W, 56);
+                ctx.fillStyle = '#1440C0';
+                ctx.fillRect(0, 58, VIEW_W, 64);
                 ctx.fillStyle = '#F8E000';
-                ctx.fillRect(0, 114, VIEW_W, 6);
+                ctx.fillRect(0, 118, VIEW_W, 5);
+                ctx.font = '7px "Press Start 2P", monospace';
+                drawShadowText('SONIC 2D ADVENTURE', 132, 65, '#78C0FF');
                 ctx.font = '14px "Press Start 2P", monospace';
-                drawShadowText('EMERALD HILL', 105, 76, '#FFFFFF');
+                drawShadowText('EMERALD HILL', 105, 80, '#FFFFFF');
                 ctx.font = '10px "Press Start 2P", monospace';
-                drawShadowText('ZONE  ACT 1', 142, 98, '#F8E000');
+                drawShadowText('ZONE  ACT 1', 142, 102, '#F8E000');
                 ctx.restore();
             }
         }

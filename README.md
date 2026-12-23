@@ -1,6 +1,6 @@
-# Sonic Fan Game — Emerald Hill Zone
+# Sonic 2D Adventure
 
-A browser-based HTML5 fan game inspired by *Sonic the Hedgehog 2* (Emerald Hill Zone).
+A browser-based 16-bit HTML5 platformer inspired by classic Sega Genesis *Sonic the Hedgehog* (Emerald Hill Zone).
 
 ## Running Locally
 
