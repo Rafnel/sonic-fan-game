@@ -155,7 +155,7 @@ window.StageEngine = (() => {
     // =========================================================================
     const STAGES = [
         // ---------------------------------------------------------------------
-        // 1. EMERALD HILL ZONE — ACT 1 (Flowing Rollercoaster Hills + High Road)
+        // 1. EMERALD HILL ZONE — ACT 1 (Welcoming, Fast & Forgiving Opener!)
         // ---------------------------------------------------------------------
         {
             id: 'ehz-1',
@@ -172,55 +172,52 @@ window.StageEngine = (() => {
             segments: makeSegments([
                 { end: 640,   kind: 'flat', y: 176 },
                 { end: 1180,  kind: 'ramp', y1: 176, y2: 72 },      // Uphill climb to scenic ridge
-                { end: 1620,  kind: 'flat', y: 72 },
-                { end: 1770,  kind: 'gap' },                         // Open jump gap (150px)
+                { end: 1640,  kind: 'flat', y: 72 },
+                { end: 1745,  kind: 'gap' },                         // Gentle hop (105px, boost-assisted!)
                 { end: 2360,  kind: 'ramp', y1: 72, y2: 210 },       // Thrilling 138px downhill plunge!
                 { end: 3200,  kind: 'flat', y: 210 },                // Loop 1 speedway
-                { end: 3700,  kind: 'ramp', y1: 210, y2: 110 },      // Climb out of loop
-                { end: 3920,  kind: 'gap' },                         // Boost-jump chasm (220px!)
+                { end: 3720,  kind: 'ramp', y1: 210, y2: 110 },      // Climb out of loop
+                { end: 3840,  kind: 'gap' },                         // Forgiving boost hop (120px)
                 { end: 4600,  kind: 'sin', base: 110, amp: -44 },
-                { end: 5020,  kind: 'gap' },                         // Lake chasm with stepping-stone ledges!
+                { end: 5000,  kind: 'gap' },                         // Lake crossing with wide stepping islands
                 { end: 5620,  kind: 'ramp', y1: 130, y2: 20 },       // High cliff ascent!
-                { end: 6400,  kind: 'flat', y: 20 },                 // Elevated canopy run
-                { end: 6560,  kind: 'gap' },                         // High cliff leap (160px)
+                { end: 6420,  kind: 'flat', y: 20 },                 // Elevated canopy run
+                { end: 6530,  kind: 'gap' },                         // Gentle cliff hop (110px)
                 { end: 7240,  kind: 'ramp', y1: 20, y2: 196 },       // 176px rollercoaster drop!
                 { end: 7900,  kind: 'sin', base: 196, amp: -52 },
-                { end: 8340,  kind: 'gap' },                         // Bridge + Masher crossing
-                { end: 9040,  kind: 'ramp', y1: 180, y2: 88 },
-                { end: 9220,  kind: 'gap' },                         // Open pit jump (180px)
+                { end: 8340,  kind: 'gap' },                         // Classic sagging bridge crossing
+                { end: 9060,  kind: 'ramp', y1: 180, y2: 88 },
+                { end: 9170,  kind: 'gap' },                         // Forgiving hop (110px)
                 { end: 9920,  kind: 'ramp', y1: 88, y2: 176 },       // Final downhill sprint!
                 { end: 11600, kind: 'flat', y: 176 }
             ]),
             loops: [{ cx: 2800, cy: 152, r: 58, groundY: 210 }],
             platforms: [
                 // High Road above start ridge
-                { x: 1240, y: -12, w: 170, type: 'ledge' },
-                { x: 1500, y: -24, w: 180, type: 'ledge' },
-                // Stepping stones across lake chasm (4600..5020)
-                { x: 4670, y: 120, w: 96,  type: 'ledge' },
-                { x: 4840, y: 100, w: 105, type: 'ledge' },
-                // Sky High Road above 5620..6560!
-                { x: 5820, y: -76, w: 180, type: 'ledge' },
-                { x: 6100, y: -92, w: 190, type: 'ledge' },
-                { x: 6420, y: -64, w: 160, type: 'ledge' },
+                { x: 1240, y: -12, w: 190, type: 'ledge' },
+                { x: 1500, y: -24, w: 200, type: 'ledge' },
+                // Wide, forgiving stepping islands across lake (4600..5000)
+                { x: 4645, y: 120, w: 145, type: 'ledge' },
+                { x: 4825, y: 112, w: 145, type: 'ledge' },
+                // Sky High Road above 5620..6530!
+                { x: 5820, y: -76, w: 200, type: 'ledge' },
+                { x: 6100, y: -92, w: 210, type: 'ledge' },
+                { x: 6420, y: -64, w: 180, type: 'ledge' },
                 // Classic sagging log bridge over 7900..8340
                 { x: 7900, y: 186, w: 440, type: 'bridge' },
                 // Bonus upper ledge near end
-                { x: 9420, y: 36,  w: 170, type: 'ledge' }
+                { x: 9420, y: 36,  w: 190, type: 'ledge' }
             ],
             boostPads: [
-                { x: 1530, dir: 1, power: 10.6 },
-                { x: 2440, dir: 1, power: 11.4 },
-                { x: 3640, dir: 1, power: 11.4 },
-                { x: 6320, dir: 1, power: 11.2 },
-                { x: 9980, dir: 1, power: 11.5 }
+                { x: 1540, dir: 1, power: 10.6 },
+                { x: 2440, dir: 1, power: 11.2 },
+                { x: 3650, dir: 1, power: 11.0 },
+                { x: 6330, dir: 1, power: 10.8 },
+                { x: 9980, dir: 1, power: 11.4 }
             ],
             spikes: [
-                { x: 1380, count: 3 },
-                { x: 4320, count: 3 },
-                { x: 6040, count: 3 },
-                { x: 8680, count: 3 },
-                { x: 10380, count: 3 }
+                { x: 4320, count: 2 },
+                { x: 8700, count: 2 }
             ],
             springs: [
                 { x: 1160, power: -9.6, color: '#E82020' },
@@ -229,6 +226,7 @@ window.StageEngine = (() => {
                 { x: 9320, power: -9.4, color: '#E82020' }
             ],
             monitors: [
+                { x: 520,  y: 176, kind: 'shield' },
                 { x: 1580, y: -24, kind: 'rings' },
                 { x: 6190, y: -92, kind: 'shield' },
                 { x: 9500, y: 36,  kind: 'rings' }
@@ -237,34 +235,32 @@ window.StageEngine = (() => {
                 [260, 6, 22, -18, 0],
                 [800, 6, 28, -22, 16],
                 [1260, 6, 24, -18, 0, -12],
-                [1620, 5, 28, -44, 34, 72],
+                [1620, 5, 26, -40, 30, 72],
                 [2020, 6, 26, -22, 0],
-                [3700, 6, 32, -46, 38, 110],
-                [4690, 4, 22, -20, 0, 120],
-                [4860, 4, 22, -20, 0, 100],
+                [3700, 5, 28, -40, 32, 110],
+                [4670, 5, 22, -20, 0, 120],
+                [4850, 5, 22, -20, 0, 112],
                 [5840, 6, 24, -20, 0, -76],
                 [6120, 7, 24, -20, 0, -92],
                 [7980, 7, 36, -24, 24, 186],
-                [9060, 5, 30, -40, 32, 88],
+                [9060, 4, 28, -36, 28, 88],
                 [10140, 8, 26, -20, 0]
             ],
             badniks: [
-                { type: 'motobug', x: 540,  y: 176, minX: 400,  maxX: 620,  vx: -1.0 },
-                { type: 'buzzer',  x: 1940, y: 58,  minX: 1780, maxX: 2120, vx: -1.2, baseY: 58 },
-                { type: 'motobug', x: 4160, y: 110, minX: 3980, maxX: 4300, vx: -1.1 },
-                { type: 'masher',  x: 4780, y: 240, baseY: 240, timer: 20 },
-                { type: 'buzzer',  x: 6240, y: -24, minX: 6020, maxX: 6440, vx: -1.2, baseY: -24 },
-                { type: 'motobug', x: 7580, y: 196, minX: 7320, maxX: 7780, vx: -1.2 },
+                { type: 'motobug', x: 610,  y: 176, minX: 460,  maxX: 640,  vx: -0.8 },
+                { type: 'buzzer',  x: 1940, y: 58,  minX: 1780, maxX: 2120, vx: -1.0, baseY: 58 },
+                { type: 'motobug', x: 4160, y: 110, minX: 3980, maxX: 4300, vx: -0.9 },
+                { type: 'buzzer',  x: 6240, y: -24, minX: 6020, maxX: 6440, vx: -1.0, baseY: -24 },
+                { type: 'motobug', x: 7580, y: 196, minX: 7320, maxX: 7780, vx: -1.0 },
                 { type: 'masher',  x: 8120, y: 240, baseY: 240, timer: 30 },
-                { type: 'buzzer',  x: 9660, y: 58,  minX: 9440, maxX: 9840, vx: -1.3, baseY: 58 },
-                { type: 'motobug', x: 10680, y: 176, minX: 10480, maxX: 10860, vx: -1.2 }
+                { type: 'motobug', x: 10680, y: 176, minX: 10480, maxX: 10860, vx: -1.0 }
             ],
-            checkpoints: [3240, 7280],
+            checkpoints: [3240, 6160, 8460],
             props: spreadProps(11600, 440)
         },
 
         // ---------------------------------------------------------------------
-        // 2. EMERALD HILL ZONE — ACT 2 (Multi-Tier Canyon Speedway & Double Loop)
+        // 2. EMERALD HILL ZONE — ACT 2 (Gentle Step-Up: Double Loop & High Road)
         // ---------------------------------------------------------------------
         {
             id: 'ehz-2',
@@ -282,19 +278,19 @@ window.StageEngine = (() => {
                 { end: 520,   kind: 'flat', y: 96 },                 // High cliff start!
                 { end: 1160,  kind: 'ramp', y1: 96, y2: 220 },       // Fast 124px opening plunge!
                 { end: 2020,  kind: 'flat', y: 220 },                // Loop 1 runway
-                { end: 2480,  kind: 'ramp', y1: 220, y2: 120 },
-                { end: 2700,  kind: 'gap' },                         // Boost jump chasm (220px)
+                { end: 2520,  kind: 'ramp', y1: 220, y2: 120 },
+                { end: 2665,  kind: 'gap' },                         // Forgiving boost jump (145px)
                 { end: 3320,  kind: 'sin', base: 120, amp: -48 },
-                { end: 3820,  kind: 'gap' },                         // Wide lake with moving platform!
+                { end: 3820,  kind: 'gap' },                         // Lake with wide moving platform!
                 { end: 4520,  kind: 'ramp', y1: 110, y2: -20 },      // Steep canyon climb!
-                { end: 5360,  kind: 'flat', y: -20 },                // High plateau speedway
-                { end: 5540,  kind: 'gap' },                         // High cliff jump (180px)
+                { end: 5380,  kind: 'flat', y: -20 },                // High plateau speedway
+                { end: 5510,  kind: 'gap' },                         // High cliff hop (130px)
                 { end: 6260,  kind: 'ramp', y1: -20, y2: 224 },      // Massive 244px dive!
                 { end: 7160,  kind: 'flat', y: 224 },                // Loop 2 runway!
                 { end: 7680,  kind: 'ramp', y1: 224, y2: 96 },
-                { end: 8160,  kind: 'gap' },                         // Stepping-stone canyon crossing
-                { end: 8960,  kind: 'sin', base: 96, amp: -52 },
-                { end: 9160,  kind: 'gap' },                         // Open jump (200px)
+                { end: 8160,  kind: 'gap' },                         // Wide stepping-stone canyon crossing
+                { end: 8980,  kind: 'sin', base: 96, amp: -52 },
+                { end: 9120,  kind: 'gap' },                         // Forgiving jump (140px)
                 { end: 9920,  kind: 'ramp', y1: 96, y2: 196 },
                 { end: 10340, kind: 'gap' },                         // Bridge + Masher sprint
                 { end: 11100, kind: 'ramp', y1: 196, y2: 136 },
@@ -305,35 +301,32 @@ window.StageEngine = (() => {
                 { cx: 6720, cy: 166, r: 58, groundY: 224 }
             ],
             platforms: [
-                // Moving platform over lake (3320..3820)
-                { x: 3480, y: 118, w: 96, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.032, phase: 0 },
-                { x: 3680, y: 98,  w: 88, type: 'ledge' },
-                // Sky High Road above 4520..5540
-                { x: 4720, y: -116, w: 180, type: 'ledge' },
-                { x: 5020, y: -128, w: 190, type: 'ledge' },
-                { x: 5340, y: -108, w: 170, type: 'ledge' },
-                // Stepping stones across 7680..8160
-                { x: 7750, y: 92,  w: 95, type: 'ledge' },
-                { x: 7960, y: 74,  w: 100, type: 'ledge' },
+                // Wide moving platform + landing over lake (3320..3820)
+                { x: 3460, y: 118, w: 128, type: 'moving', moveAxis: 'x', moveRange: 64, moveSpeed: 0.028, phase: 0 },
+                { x: 3655, y: 104, w: 120, type: 'ledge' },
+                // Sky High Road above 4520..5510
+                { x: 4720, y: -116, w: 190, type: 'ledge' },
+                { x: 5020, y: -128, w: 200, type: 'ledge' },
+                { x: 5340, y: -108, w: 180, type: 'ledge' },
+                // Wide stepping stones across 7680..8160
+                { x: 7730, y: 94,  w: 135, type: 'ledge' },
+                { x: 7940, y: 84,  w: 140, type: 'ledge' },
                 // Bridge over 9920..10340
                 { x: 9920, y: 196, w: 420, type: 'bridge' },
                 // Final high-route bonus
-                { x: 11260, y: 52, w: 180, type: 'ledge' }
+                { x: 11260, y: 52, w: 190, type: 'ledge' }
             ],
             boostPads: [
                 { x: 1220, dir: 1, power: 11.4 },
-                { x: 2420, dir: 1, power: 11.5 },
-                { x: 5280, dir: 1, power: 11.4 },
-                { x: 6340, dir: 1, power: 11.6 },
-                { x: 8900, dir: 1, power: 11.4 },
-                { x: 11480, dir: 1, power: 11.6 }
+                { x: 2450, dir: 1, power: 11.2 },
+                { x: 5300, dir: 1, power: 11.0 },
+                { x: 6340, dir: 1, power: 11.4 },
+                { x: 8910, dir: 1, power: 11.2 },
+                { x: 11480, dir: 1, power: 11.5 }
             ],
             spikes: [
-                { x: 2980, count: 3 },
-                { x: 4920, count: 3 },
-                { x: 7460, count: 3 },
+                { x: 4920, count: 2 },
                 { x: 8540, count: 3 },
-                { x: 9560, count: 3 },
                 { x: 11780, count: 3 }
             ],
             springs: [
@@ -342,36 +335,35 @@ window.StageEngine = (() => {
                 { x: 11180, power: -9.5, color: '#E82020' }
             ],
             monitors: [
+                { x: 420,  y: 96,   kind: 'shield' },
                 { x: 5110, y: -128, kind: 'shield' },
-                { x: 7995, y: 74,   kind: 'rings' },
+                { x: 7995, y: 84,   kind: 'rings' },
                 { x: 11340, y: 52,  kind: 'shield' }
             ],
             ringLines: [
                 [200, 6, 24, -18, 0],
                 [760, 6, 28, -22, 0],
-                [2480, 6, 30, -44, 38, 120],
+                [2500, 5, 28, -40, 32, 120],
                 [3480, 5, 24, -24, 0, 118],
                 [4740, 6, 24, -20, 0, -116],
                 [5040, 7, 24, -20, 0, -128],
                 [5820, 7, 26, -24, 0],
-                [7770, 4, 22, -20, 0, 92],
-                [7980, 4, 22, -20, 0, 74],
-                [8960, 6, 30, -44, 34, 96],
+                [7750, 4, 24, -20, 0, 94],
+                [7960, 4, 24, -20, 0, 84],
+                [8970, 5, 28, -40, 30, 96],
                 [10000, 7, 36, -24, 22, 196],
                 [11560, 8, 26, -20, 0]
             ],
             badniks: [
-                { type: 'motobug', x: 440,  y: 96,  minX: 300,  maxX: 500,  vx: -1.1 },
-                { type: 'buzzer',  x: 3160, y: 44,  minX: 2960, maxX: 3300, vx: -1.3, baseY: 44 },
-                { type: 'masher',  x: 3600, y: 240, baseY: 240, timer: 18 },
-                { type: 'motobug', x: 5180, y: -20, minX: 4960, maxX: 5340, vx: -1.2 },
-                { type: 'buzzer',  x: 7860, y: 26,  minX: 7680, maxX: 8100, vx: -1.3, baseY: 26 },
-                { type: 'motobug', x: 8740, y: 96,  minX: 8580, maxX: 8920, vx: -1.3 },
+                { type: 'motobug', x: 3100, y: 120, minX: 2920, maxX: 3260, vx: -1.0 },
+                { type: 'buzzer',  x: 3160, y: 44,  minX: 2960, maxX: 3300, vx: -1.1, baseY: 44 },
+                { type: 'motobug', x: 5180, y: -20, minX: 4960, maxX: 5340, vx: -1.1 },
+                { type: 'buzzer',  x: 7860, y: 26,  minX: 7680, maxX: 8100, vx: -1.1, baseY: 26 },
+                { type: 'motobug', x: 8740, y: 96,  minX: 8580, maxX: 8920, vx: -1.1 },
                 { type: 'masher',  x: 10130, y: 240, baseY: 240, timer: 24 },
-                { type: 'buzzer',  x: 10840, y: 104, minX: 10600, maxX: 11020, vx: -1.4, baseY: 104 },
-                { type: 'motobug', x: 11960, y: 136, minX: 11800, maxX: 12120, vx: -1.3 }
+                { type: 'motobug', x: 11960, y: 136, minX: 11800, maxX: 12120, vx: -1.1 }
             ],
-            checkpoints: [2860, 7280],
+            checkpoints: [2860, 6360, 9260],
             props: spreadProps(12800, 460)
         },
 
@@ -391,58 +383,55 @@ window.StageEngine = (() => {
             maxCamY: 145,
             pitY: 375,
             segments: makeSegments([
-                { end: 720,   kind: 'flat', y: 176 },
-                { end: 940,   kind: 'gap' },                         // Opening boost-vat jump (220px!)
+                { end: 740,   kind: 'flat', y: 176 },
+                { end: 900,   kind: 'gap' },                         // Opening boost-vat jump (160px)
                 { end: 1620,  kind: 'flat', y: 176 },
                 { end: 2140,  kind: 'gap' },                         // Vertical elevator climb over coolant vat!
                 { end: 2980,  kind: 'flat', y: 24 },                 // Upper steel gantry (Y = 24!)
                 { end: 3680,  kind: 'ramp', y1: 24, y2: 224 },       // 200px high-speed steel chute!
-                { end: 4540,  kind: 'flat', y: 224 },                // Steel Loop runway
-                { end: 4760,  kind: 'gap' },                         // Post-loop boost jump (220px)
+                { end: 4560,  kind: 'flat', y: 224 },                // Steel Loop runway
+                { end: 4725,  kind: 'gap' },                         // Post-loop boost jump (165px)
                 { end: 5480,  kind: 'ramp', y1: 224, y2: 120 },
-                { end: 6100,  kind: 'gap' },                         // Twin horizontal moving catwalks!
+                { end: 6100,  kind: 'gap' },                         // Twin wide horizontal moving catwalks!
                 { end: 6820,  kind: 'flat', y: 112 },
                 { end: 7440,  kind: 'ramp', y1: 112, y2: -40 },      // Ascent to upper reactor deck!
-                { end: 8220,  kind: 'flat', y: -40 },
-                { end: 8420,  kind: 'gap' },                         // High-altitude gantry jump (200px)
+                { end: 8240,  kind: 'flat', y: -40 },
+                { end: 8400,  kind: 'gap' },                         // High-altitude gantry jump (160px)
                 { end: 9160,  kind: 'ramp', y1: -40, y2: 184 },      // 224px plunge!
-                { end: 9660,  kind: 'gap' },                         // Stepping-stone vat crossing
-                { end: 10460, kind: 'sin', base: 184, amp: -42 },
-                { end: 10680, kind: 'gap' },                         // Final boost chasm (220px)
+                { end: 9660,  kind: 'gap' },                         // Wide stepping-stone vat crossing
+                { end: 10480, kind: 'sin', base: 184, amp: -42 },
+                { end: 10645, kind: 'gap' },                         // Final boost chasm (165px)
                 { end: 12600, kind: 'flat', y: 176 }
             ]),
             loops: [{ cx: 4120, cy: 166, r: 58, groundY: 224 }],
             platforms: [
                 // Vertical elevators climbing from Y=176 up to Y=24 (1620..2140)
-                { x: 1680, y: 128, w: 92, type: 'moving', moveAxis: 'y', moveRange: 48, moveSpeed: 0.036, phase: 0 },
-                { x: 1860, y: 76,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 46, moveSpeed: 0.036, phase: 2.0 },
-                { x: 2020, y: 36,  w: 90, type: 'ledge' },
+                { x: 1670, y: 128, w: 116, type: 'moving', moveAxis: 'y', moveRange: 44, moveSpeed: 0.032, phase: 0 },
+                { x: 1850, y: 76,  w: 116, type: 'moving', moveAxis: 'y', moveRange: 42, moveSpeed: 0.032, phase: 2.0 },
+                { x: 2010, y: 36,  w: 116, type: 'ledge' },
                 // High catwalk above gantry (2360..2860)
-                { x: 2440, y: -64, w: 180, type: 'ledge' },
-                { x: 2700, y: -72, w: 180, type: 'ledge' },
-                // Twin horizontal moving catwalks over 5480..6100
-                { x: 5600, y: 118, w: 96, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.035, phase: 0 },
-                { x: 5890, y: 114, w: 96, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.035, phase: 3.1 },
+                { x: 2440, y: -64, w: 185, type: 'ledge' },
+                { x: 2700, y: -72, w: 185, type: 'ledge' },
+                // Twin wide horizontal moving catwalks over 5480..6100
+                { x: 5580, y: 118, w: 118, type: 'moving', moveAxis: 'x', moveRange: 64, moveSpeed: 0.032, phase: 0 },
+                { x: 5875, y: 114, w: 118, type: 'moving', moveAxis: 'x', moveRange: 64, moveSpeed: 0.032, phase: 3.1 },
                 // Upper reactor secret ledge
-                { x: 7660, y: -128, w: 180, type: 'ledge' },
-                // Stepping stones over 9160..9660
-                { x: 9230, y: 182, w: 96, type: 'ledge' },
-                { x: 9440, y: 168, w: 96, type: 'ledge' }
+                { x: 7660, y: -128, w: 185, type: 'ledge' },
+                // Wide stepping stones over 9160..9660
+                { x: 9220, y: 182, w: 124, type: 'ledge' },
+                { x: 9435, y: 168, w: 124, type: 'ledge' }
             ],
             boostPads: [
-                { x: 650,  dir: 1, power: 11.4 },
-                { x: 3740, dir: 1, power: 11.6 },
-                { x: 4480, dir: 1, power: 11.5 },
-                { x: 8150, dir: 1, power: 11.5 },
-                { x: 10400, dir: 1, power: 11.6 },
-                { x: 11200, dir: 1, power: 11.6 }
+                { x: 660,  dir: 1, power: 11.2 },
+                { x: 3740, dir: 1, power: 11.5 },
+                { x: 4490, dir: 1, power: 11.4 },
+                { x: 8160, dir: 1, power: 11.4 },
+                { x: 10410, dir: 1, power: 11.4 },
+                { x: 11200, dir: 1, power: 11.5 }
             ],
             spikes: [
-                { x: 1260, count: 3 },
                 { x: 2620, count: 3 },
-                { x: 5120, count: 3 },
                 { x: 6460, count: 3 },
-                { x: 7900, count: 3 },
                 { x: 10020, count: 3 },
                 { x: 11580, count: 3 }
             ],
@@ -452,6 +441,7 @@ window.StageEngine = (() => {
                 { x: 9520, power: -9.0, color: '#F8D020' }
             ],
             monitors: [
+                { x: 460,  y: 176, kind: 'shield' },
                 { x: 2780, y: -72, kind: 'shield' },
                 { x: 7740, y: -128, kind: 'rings' },
                 { x: 9270, y: 182, kind: 'shield' }
@@ -473,17 +463,16 @@ window.StageEngine = (() => {
                 [11320, 8, 24, -20, 0]
             ],
             badniks: [
-                { type: 'motobug', x: 1460, y: 176, minX: 1320, maxX: 1600, vx: -1.2 },
-                { type: 'buzzer',  x: 2240, y: -16, minX: 2040, maxX: 2420, vx: -1.3, baseY: -16 },
-                { type: 'motobug', x: 5340, y: 140, minX: 5180, maxX: 5460, vx: -1.3 },
-                { type: 'masher',  x: 5760, y: 240, baseY: 240, timer: 20 },
-                { type: 'motobug', x: 6680, y: 112, minX: 6500, maxX: 6800, vx: -1.3 },
-                { type: 'buzzer',  x: 8040, y: -92, minX: 7820, maxX: 8220, vx: -1.4, baseY: -92 },
-                { type: 'masher',  x: 9380, y: 240, baseY: 240, timer: 24 },
-                { type: 'buzzer',  x: 10240, y: 108, minX: 10040, maxX: 10420, vx: -1.4, baseY: 108 },
-                { type: 'motobug', x: 11780, y: 176, minX: 11640, maxX: 11940, vx: -1.4 }
+                { type: 'motobug', x: 1460, y: 176, minX: 1320, maxX: 1600, vx: -1.1 },
+                { type: 'buzzer',  x: 2240, y: -16, minX: 2040, maxX: 2420, vx: -1.2, baseY: -16 },
+                { type: 'motobug', x: 5340, y: 140, minX: 5180, maxX: 5460, vx: -1.2 },
+                { type: 'masher',  x: 5760, y: 240, baseY: 240, timer: 22 },
+                { type: 'motobug', x: 6680, y: 112, minX: 6500, maxX: 6800, vx: -1.2 },
+                { type: 'buzzer',  x: 8040, y: -92, minX: 7820, maxX: 8220, vx: -1.3, baseY: -92 },
+                { type: 'masher',  x: 9380, y: 240, baseY: 240, timer: 26 },
+                { type: 'motobug', x: 11780, y: 176, minX: 11640, maxX: 11940, vx: -1.3 }
             ],
-            checkpoints: [4840, 8520],
+            checkpoints: [2280, 6220, 9760],
             props: spreadProps(12600, 460)
         },
 
@@ -530,18 +519,18 @@ window.StageEngine = (() => {
             ],
             platforms: [
                 // Vertical elevator shaft (2940..3560) climbing from Y=210 to Y=-48
-                { x: 3000, y: 148, w: 92, type: 'moving', moveAxis: 'y', moveRange: 54, moveSpeed: 0.04, phase: 0 },
-                { x: 3200, y: 54,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 54, moveSpeed: 0.04, phase: 1.8 },
-                { x: 3400, y: -24, w: 96, type: 'moving', moveAxis: 'y', moveRange: 44, moveSpeed: 0.04, phase: 3.4 },
-                // Fast moving catwalks (5340..5980)
-                { x: 5460, y: 158, w: 92, type: 'moving', moveAxis: 'x', moveRange: 75, moveSpeed: 0.042, phase: 0 },
-                { x: 5760, y: 152, w: 92, type: 'moving', moveAxis: 'x', moveRange: 75, moveSpeed: 0.042, phase: 2.8 },
+                { x: 2990, y: 148, w: 108, type: 'moving', moveAxis: 'y', moveRange: 52, moveSpeed: 0.036, phase: 0 },
+                { x: 3190, y: 54,  w: 108, type: 'moving', moveAxis: 'y', moveRange: 52, moveSpeed: 0.036, phase: 1.8 },
+                { x: 3390, y: -24, w: 112, type: 'moving', moveAxis: 'y', moveRange: 42, moveSpeed: 0.036, phase: 3.4 },
+                // Moving catwalks (5340..5980)
+                { x: 5450, y: 158, w: 108, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.038, phase: 0 },
+                { x: 5750, y: 152, w: 108, type: 'moving', moveAxis: 'x', moveRange: 70, moveSpeed: 0.038, phase: 2.8 },
                 // Upper reactor bonus ledges
-                { x: 3860, y: -136, w: 180, type: 'ledge' },
+                { x: 3860, y: -136, w: 185, type: 'ledge' },
                 // Chasm crossing (9240..9840)
-                { x: 9320, y: 84,  w: 92, type: 'ledge' },
-                { x: 9520, y: 68,  w: 92, type: 'moving', moveAxis: 'y', moveRange: 42, moveSpeed: 0.038, phase: 1.0 },
-                { x: 9700, y: 82,  w: 90, type: 'ledge' }
+                { x: 9310, y: 84,  w: 110, type: 'ledge' },
+                { x: 9515, y: 68,  w: 108, type: 'moving', moveAxis: 'y', moveRange: 38, moveSpeed: 0.036, phase: 1.0 },
+                { x: 9695, y: 82,  w: 108, type: 'ledge' }
             ],
             boostPads: [
                 { x: 1240, dir: 1, power: 11.6 },
@@ -554,12 +543,9 @@ window.StageEngine = (() => {
             ],
             spikes: [
                 { x: 2560, count: 3 },
-                { x: 4060, count: 3 },
                 { x: 5040, count: 3 },
-                { x: 6320, count: 3 },
                 { x: 8740, count: 3 },
                 { x: 10240, count: 3 },
-                { x: 11380, count: 3 },
                 { x: 12560, count: 3 }
             ],
             springs: [
@@ -597,7 +583,7 @@ window.StageEngine = (() => {
                 { type: 'buzzer',  x: 11600, y: 98, minX: 11380, maxX: 11780, vx: -1.5, baseY: 98 },
                 { type: 'motobug', x: 12760, y: 176, minX: 12600, maxX: 12920, vx: -1.4 }
             ],
-            checkpoints: [4720, 8520],
+            checkpoints: [3680, 7640, 10980],
             props: spreadProps(13600, 480)
         },
 
@@ -640,9 +626,9 @@ window.StageEngine = (() => {
             loops: [{ cx: 2560, cy: 168, r: 58, groundY: 226 }],
             platforms: [
                 // 3 volcanic stepping pillars over opening lava pit (640..1320)
-                { x: 720,  y: 92,  w: 88, type: 'ledge' },
-                { x: 930,  y: 78,  w: 88, type: 'ledge' },
-                { x: 1140, y: 88,  w: 92, type: 'ledge' },
+                { x: 705,  y: 92,  w: 112, type: 'ledge' },
+                { x: 920,  y: 80,  w: 112, type: 'ledge' },
+                { x: 1130, y: 88,  w: 112, type: 'ledge' },
                 // Moving magma rafts over 4920..5560
                 { x: 5040, y: 78,  w: 94, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.036, phase: 0 },
                 { x: 5340, y: 66,  w: 94, type: 'moving', moveAxis: 'x', moveRange: 72, moveSpeed: 0.036, phase: 2.9 },
