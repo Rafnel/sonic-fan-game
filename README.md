@@ -1,16 +1,12 @@
 # Sonic 2D Adventure
 
-A browser-based 16-bit HTML5 platformer inspired by classic Sega Genesis *Sonic the Hedgehog* (Emerald Hill Zone).
+A browser-based 16-bit HTML5 platformer and 2D Chao Garden inspired by classic Sega Genesis *Sonic the Hedgehog* and *Sonic Adventure 1 & 2 Battle*, backed by Vercel Functions and Neon Serverless Postgres.
 
-## Running Locally
+## Features
 
-Open `index.html` directly in a web browser, or serve the directory with any static HTTP server:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
+- **Emerald Hill Zone (Act 1)**: 16-bit Genesis-style Sonic sprites, slopes, loop-de-loop, springs, Badniks, Spin Dash, and FM-synth OST.
+- **Server-Authoritative Accounts & Ring Bank**: Automatic player provisioning stored in Neon Postgres with HMAC-SHA256 signed `HttpOnly` session cookies and server-validated ring banking (`/api/me`, `/api/run/start`, `/api/run/bank`).
+- **2D Chao Garden & Black Market**: Walk around a peaceful 2D Chao Garden, hatch Chao Eggs, pet and feed your Chao to raise SA2B stats (`Swim`, `Fly`, `Run`, `Power`, `Stamina`), trigger Hero/Dark/Neutral evolution, and spend banked rings in the Black Market (`/api/chao/buy`, `/api/chao/interact`).
 
 ## Controls
 
@@ -18,5 +14,5 @@ Then visit `http://localhost:8000`.
 - **Crouch / Roll:** `Arrow Down` or `S`
 - **Jump:** `Space`, `Z`, `X`, `Arrow Up`, or `W`
 - **Spin Dash:** Hold `Down` + tap `Jump`
-- **Start:** `Enter` or `Space`
+- **Chao Garden Interact:** `E` / `F` / `Enter` or click directly on any Chao, Egg, or the Black Market stall
 - Touch controls are also included for mobile/touchscreen devices.

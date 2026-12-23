@@ -1045,9 +1045,10 @@
             }
             ctx.restore();
 
-            // Subtle floating Chao name tag when Sonic is close
-            if (Math.abs(gardenSonic.x - ent.x) < 65) {
+            // Subtle floating Chao name tag when Sonic is close (skip if [E] prompt is already above this Chao)
+            if (Math.abs(gardenSonic.x - ent.x) < 65 && !(nearestPrompt && nearestPrompt.target === ent)) {
                 ctx.font = '6px "Press Start 2P", monospace';
+                ctx.textBaseline = 'top';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#081028';
                 ctx.fillText(c.name, ex + 1, ey - 31);
@@ -1081,6 +1082,7 @@
 
         // 9. RENDER GARDEN PARTICLES (Hearts, Zzzs, Music Notes, Sparkles!)
         ctx.font = '7px "Press Start 2P", monospace';
+        ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
         for (const p of gardenFX) {
             if (p.kind === 'heart') {
@@ -1107,16 +1109,18 @@
             const px = Math.floor(nearestPrompt.x);
             const py = Math.floor(nearestPrompt.y - 10 + Math.sin(gardenFrame * 0.12) * 2);
             ctx.font = '6px "Press Start 2P", monospace';
+            ctx.textBaseline = 'middle';
             const tw = ctx.measureText(nearestPrompt.label).width + 10;
-            ctx.fillStyle = 'rgba(10, 18, 44, 0.88)';
-            ctx.fillRect(px - tw / 2, py - 9, tw, 13);
+            ctx.fillStyle = 'rgba(10, 18, 44, 0.90)';
+            ctx.fillRect(px - tw / 2, py - 7, tw, 14);
             ctx.strokeStyle = '#FCE020';
             ctx.lineWidth = 1;
-            ctx.strokeRect(px - tw / 2, py - 9, tw, 13);
+            ctx.strokeRect(px - tw / 2, py - 7, tw, 14);
             ctx.fillStyle = '#FCE020';
             ctx.textAlign = 'center';
-            ctx.fillText(nearestPrompt.label, px, py);
+            ctx.fillText(nearestPrompt.label, px, py + 1);
             ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
         }
 
         ctx.restore();
