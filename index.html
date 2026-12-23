@@ -1739,7 +1739,7 @@
                 if (Math.abs(sonic.x - sp.x) < 16 && Math.abs((sonic.y + 14) - sp.y) < 14 && sonic.vy >= -1) {
                     sonic.vy = sp.power;
                     sonic.grounded = false;
-                    sonic.rolling = false;
+                    sonic.rolling = true;
                     sonic.springing = true;
                     sp.bounceTimer = 14;
                     audio.sfxSpring();
@@ -1888,14 +1888,34 @@
                 ctx.lineTo(mx + 210, 142);
                 ctx.fill();
 
-                // Animated Waterfall Strip
-                ctx.fillStyle = '#68C8FF';
-                ctx.fillRect(mx + 140, 96, 12, 46);
-                ctx.fillStyle = '#FFFFFF';
-                const wfShift = (frameCount * 2) % 12;
-                for (let wy = 96 + wfShift; wy < 142; wy += 12) {
-                    ctx.fillRect(mx + 142, wy, 8, 4);
+                // Animated Waterfall Strip (smooth downward cascade + splash mist at lake)
+                const wfX = mx + 140;
+                ctx.fillStyle = '#48A8F8';
+                ctx.fillRect(wfX, 96, 12, 46);
+                ctx.fillStyle = '#78D4FF';
+                ctx.fillRect(wfX + 2, 96, 8, 46);
+
+                // Staggered downward-scrolling water streaks (<1px/frame avoids reverse-motion aliasing)
+                const wfShiftA = Math.floor(frameCount * 0.65) % 18;
+                const wfShiftB = Math.floor(frameCount * 0.95) % 18;
+                ctx.fillStyle = '#B8ECFF';
+                for (let wy = 96 - 18 + wfShiftA; wy < 142; wy += 18) {
+                    const top = Math.max(96, wy);
+                    const bot = Math.min(142, wy + 7);
+                    if (bot > top) ctx.fillRect(wfX + 2, top, 3, bot - top);
                 }
+                ctx.fillStyle = '#FFFFFF';
+                for (let wy = 96 - 18 + ((wfShiftB + 9) % 18); wy < 142; wy += 18) {
+                    const top = Math.max(96, wy);
+                    const bot = Math.min(142, wy + 5);
+                    if (bot > top) ctx.fillRect(wfX + 6, top, 4, bot - top);
+                }
+                // Lake splash foam at bottom of waterfall
+                const splashW = 14 + (Math.floor(frameCount / 6) % 2) * 2;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(wfX + 6 - splashW / 2, 139, splashW, 3);
+                ctx.fillStyle = '#B8ECFF';
+                ctx.fillRect(wfX + 1, 137, 10, 2);
             }
 
             // Layer 3: Shimmering Lake Water (Raster-Scrolled)
@@ -2173,17 +2193,16 @@
                 ctx.fillStyle = dustPhase < 3 ? '#78C0FF' : '#FFFFFF';
                 ctx.fillRect(-21 - dustPhase, 13, 8, 2);
                 ctx.drawImage(SPRITES.sonicSpindash[sdFrame], -19, -12);
-            } else if (sonic.rolling) {
+            } else if (sonic.rolling || sonic.springing) {
                 // Shimmering 4-frame circular Sega Genesis Spin Ball (26x26, flush at y=+16)
-                const ballSpeed = Math.max(1, Math.min(3, Math.floor(4 - speed * 0.35)));
+                const airSpeed = Math.max(speed, Math.abs(sonic.vy));
+                const ballSpeed = Math.max(1, Math.min(3, Math.floor(4 - airSpeed * 0.35)));
                 const ballSpr = SPRITES.sonicBall[Math.floor(frameCount / ballSpeed) % SPRITES.sonicBall.length];
                 ctx.drawImage(ballSpr, -13, -10);
             } else {
                 let spr = SPRITES.sonicIdle;
                 if (signpost.triggered && sonic.grounded && speed < 1.2) {
                     spr = SPRITES.sonicVictory[Math.floor(frameCount / 12) % SPRITES.sonicVictory.length];
-                } else if (sonic.springing && !sonic.grounded) {
-                    spr = SPRITES.sonicSpring[Math.floor(frameCount / 6) % SPRITES.sonicSpring.length];
                 } else if (sonic.crouching) {
                     spr = SPRITES.sonicCrouch;
                 } else if (sonic.skidding) {
